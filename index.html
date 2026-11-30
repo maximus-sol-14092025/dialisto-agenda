@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="es-AR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="DíaListo, agenda de traslados programados.">
+<title>DíaListo · Agenda de viajes</title>
+<style>
+:root{--paper:#f3f2ec;--white:#fffefa;--ink:#152c27;--muted:#53665e;--line:#dce2d9;--lime:#d7f296;--green:#1b4b3c;--radius:24px}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.52 Inter,system-ui,sans-serif}button,input,select,textarea{font:inherit}button,select{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #518e66;outline-offset:2px}button{color:inherit}header{background:var(--white);border-bottom:1px solid var(--line)}.wrap{max-width:1210px;margin:auto;padding:0 30px}nav{display:flex;align-items:center;gap:12px;min-height:78px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:10px;font-size:28px;letter-spacing:-1.8px;font-weight:850;margin-right:auto}.mark{display:grid;place-items:center;width:38px;height:38px;background:var(--green);color:var(--lime);border-radius:12px;font-size:24px}.mark:before{content:"";width:14px;height:14px;border-top:3px solid currentColor;border-right:3px solid currentColor;margin-top:-4px;margin-left:4px}.mark:after{content:"";width:20px;height:3px;background:currentColor;position:absolute;transform:rotate(-45deg)}.mark{position:relative}.navbtn,.chip,.day,.slot,.secondary{background:transparent;border:1px solid var(--line);border-radius:12px;padding:9px 14px;font-weight:700}.navbtn{border-color:transparent}.navbtn[aria-pressed=true],.chip[aria-pressed=true],.day[aria-pressed=true],.slot[aria-pressed=true]{background:var(--lime);border-color:#a7c56b}.badge{font-size:12px;background:#e4eadf;border-radius:999px;padding:5px 10px;font-weight:750;white-space:nowrap}.intro{display:flex;justify-content:space-between;gap:20px;align-items:end;margin:34px 0 24px}.location{font-weight:750;color:var(--green);font-size:13px}h1,h2,h3,p{margin:0}h1{font-size:clamp(38px,6vw,70px);line-height:1.02;letter-spacing:-.071em;margin:7px 0 12px}h2{font-size:23px;letter-spacing:-.045em}h3{font-size:16px}.muted,small{color:var(--muted)}.grid{display:grid;grid-template-columns:minmax(0,1.13fr) minmax(0,.87fr);gap:20px;align-items:start}.panel{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin-bottom:18px}.panel h2{margin-bottom:13px}.section{margin-top:21px}.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}.chips,.days,.slots,.actions{display:flex;flex-wrap:wrap;gap:8px}label{display:grid;gap:5px;font-size:13px;font-weight:740}input,select,textarea{width:100%;min-height:44px;background:#f7f8f3;border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--ink)}.day{min-width:59px;flex:1;padding:6px}.day span{display:block;font-size:12px}.day strong{font-size:20px}.slot:disabled{opacity:.5;cursor:default;text-decoration:line-through}.slot{padding:7px 10px}.schematic{overflow:hidden;padding:0;background:#193c32;color:white;border-color:#193c32}.map{height:225px;position:relative;background:#244a3e}.map canvas{width:100%;height:100%;display:block}.map-label{position:absolute;left:16px;top:14px;background:#17382f;color:#f0f7e9;padding:5px 10px;border-radius:7px;font-size:12px}.metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:15px 18px 18px}.metrics strong{display:block;font-size:19px;color:var(--lime);letter-spacing:-.04em}.metrics small{color:#d4e4d8}.line{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:8px 0;border-bottom:1px solid var(--line)}.line strong{text-align:right}.line.total{font-size:24px;letter-spacing:-.045em;border:0}.primary{width:100%;min-height:46px;background:var(--green);color:white;border:0;border-radius:12px;padding:10px 15px;font-weight:800}.primary:disabled{opacity:.6;cursor:default}.status{margin-top:12px;font-size:13px;color:#244e3a}.note{background:#edf2e7;border-radius:12px;padding:10px 13px;margin-top:10px}.booking{border-top:1px solid var(--line);padding:14px 0}.booking:last-child{padding-bottom:0}.booking .actions{margin-top:9px}.danger{color:#a73527}.schedule{display:grid;gap:8px}.schedule label{grid-template-columns:22px minmax(70px,1fr) 100px;align-items:center}.schedule input[type=checkbox]{width:18px;min-height:18px;accent-color:var(--green)}.schedule select{min-height:35px;padding:4px 8px}.timeline{height:10px;margin-top:10px;background:#e2ebe0;border-radius:99px;position:relative;overflow:hidden}.timeline span{position:absolute;background:#558461;height:100%;border-radius:99px}.timeline span.selected{background:#a5ba38}.block{padding:9px 0;border-bottom:1px solid var(--line)}footer{padding:14px 0 25px;color:var(--muted);font-size:13px}dialog{width:min(480px,calc(100% - 24px));border:1px solid var(--line);border-radius:20px;background:var(--white);color:var(--ink);padding:23px}dialog::backdrop{background:#0d2521a8}[hidden]{display:none!important}@media(max-width:800px){.grid{grid-template-columns:1fr}.wrap{padding:0 16px}.intro{margin-top:24px}.panel{padding:18px}.schematic{padding:0}.navbtn{padding:7px;font-size:13px}nav{gap:5px;padding:9px 0;min-height:62px}.brand{font-size:24px}.mark{width:33px;height:33px}.intro .badge{display:none}}@media(max-width:400px){.split{grid-template-columns:1fr}.metrics strong{font-size:16px}}
+</style>
+<header><div class="wrap"><nav aria-label="Vistas de la agenda">
+<div class="brand"><span class="mark" aria-hidden="true"></span>DíaListo</div>
+<button id="tab-book" class="navbtn" aria-pressed="true" aria-controls="book">Reservar</button>
+<button id="tab-trips" class="navbtn" aria-pressed="false" aria-controls="trips">Mis viajes</button>
+<button id="tab-driver" class="navbtn" aria-pressed="false" aria-controls="driver">Chofer</button>
+</nav></div></header>
+<main class="wrap">
+<div class="intro"><div><div class="location">Mar del Plata · Traslados programados</div><h1 id="heading">Reservá tu viaje.</h1><p class="muted" id="subtitle">Elegí el trayecto y encontrá un horario que contemple todo tu viaje.</p></div><span class="badge">Demo interactiva</span></div>
+<section id="book" aria-labelledby="tab-book" class="grid">
+<div>
+<section class="panel">
+<h2>Tu recorrido</h2>
+<div class="split"><label>Desde<select id="origin"></select></label><label>Hasta<select id="destination"></select></label></div>
+<div class="chips section" aria-label="Tipo de recorrido"><button id="one" class="chip" aria-pressed="true">Solo ida</button><button id="round" class="chip" aria-pressed="false">Ida y vuelta</button></div>
+<label id="waitWrap" class="section" hidden>Espera en destino<select id="wait"><option value="0">Sin espera</option><option value="15">15 minutos</option><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option><option value="90">1 hora y media</option></select></label>
+</section>
+<section class="panel">
+<h2>¿Cuándo te buscamos?</h2>
+<div class="days" id="dates"></div>
+<h3 class="section">Horario de retiro</h3><p class="muted"><small>Los horarios tachados no tienen espacio para este recorrido.</small></p>
+<label class="section">Franja horaria<select id="period"><option value="0">Mañana · 08 a 12</option><option value="1">Tarde · 12 a 17</option><option value="2">Noche · 17 a 22</option></select></label>
+<div class="slots" id="slots" style="margin-top:9px"></div>
+<details class="section" id="repeat"><summary>Repetir durante la semana</summary><p class="muted"><small>Marcá días adicionales y ajustá el horario de cada uno.</small></p><div id="recurring" class="schedule"></div></details>
+</section>
+</div>
+<aside>
+<section class="panel schematic"><div class="map"><canvas id="map" aria-label="Esquema de recorrido"></canvas><span class="map-label">Recorrido ilustrativo</span></div><div class="metrics"><div><small>Distancia</small><strong id="km"></strong></div><div><small>Tiempo estimado</small><strong id="eta"></strong></div><div><small>Agenda libre desde</small><strong id="free"></strong></div></div></section>
+<section class="panel"><h2>Resumen y seña</h2><div class="line"><span>Viajes</span><strong id="count"></strong></div><div class="line"><span>Espera en destino</span><strong id="waitPrice"></strong></div><div class="line total"><span>Total estimado</span><strong id="total"></strong></div><div class="line"><span id="depositLabel">Seña</span><strong id="deposit"></strong></div><div class="line"><span>Saldo</span><strong id="balance"></strong></div>
+<p class="note"><small>Tolerancia al pasar a buscarte: 5 min desde el aviso de llegada. Los pagos y avisos de esta demo son simulados.</small></p><button class="primary section" id="reserve">Reservar en demo</button><p role="status" class="status" id="checkoutStatus"></p></section>
+</aside></section>
+<section id="trips" aria-labelledby="tab-trips" class="grid" hidden><section class="panel"><h2>Mis reservas</h2><div id="customerList"></div></section><aside class="panel"><h2>Mis avisos</h2><div id="notifications" aria-live="polite"></div></aside></section>
+<section id="driver" aria-labelledby="tab-driver" class="grid" hidden><section class="panel"><h2>Agenda y reservas</h2><div id="driverDate"></div><div class="timeline" id="timeline"></div><div id="agendaBlocks"></div><div class="section" id="driverList"></div></section>
+<aside class="panel"><h2>Configuración de seña</h2><label>Anticipo requerido<select id="setting"><option value="25">25%</option><option value="50">50%</option><option value="100">100% por adelantado</option></select></label><label class="section">Alias de transferencia de ejemplo<input id="alias" maxlength="60" placeholder="dialisto.demo"></label><button class="primary section" id="settingsSave">Guardar configuración</button><p class="status" id="settingsStatus" role="status"></p></aside></section>
+<footer>by Maximus Digital · Demo V01</footer>
+</main>
+<dialog id="checkout"><h2>Simular reserva</h2><p class="muted" id="checkoutIntro"></p><label class="section">Forma de seña<select id="pay"><option value="online">Pago en línea simulado</option><option value="transfer">Transferencia simulada</option></select></label><div id="transfer" class="note" hidden><p>Alias de ejemplo <strong id="transferAlias"></strong></p><label>Comprobante ficticio (opcional)<input type="file" id="proof" accept="image/*,application/pdf"></label><small>El archivo queda en tu dispositivo. Se simula su revisión.</small></div><div class="actions section"><button class="secondary" id="closeCheckout">Volver</button><button class="secondary" id="confirmCheckout">Simular confirmación</button></div></dialog>
+<dialog id="cancel"><h2>Cancelar viaje</h2><label class="section">Motivo<select id="reason"><option>Tuve un inconveniente con el vehículo.</option><option>Tuve un imprevisto personal.</option><option>Hubo un incidente en el tránsito.</option></select></label><label class="section">Mensaje para el pasajero<textarea id="message" maxlength="360" rows="3"></textarea></label><div class="actions section"><button class="secondary" id="closeCancel">Volver</button><button class="secondary danger" id="confirmCancel">Cancelar y generar aviso</button></div></dialog>
+<script>
+'use strict'
+const $ = id => document.getElementById(id)
+const locations = ['Plaza Colón','Aeropuerto Astor Piazzolla','Güemes','Puerto','Estación Ferroautomotora','Punta Mogotes']
+const routes = [[0,10.2,2.0,5.0,4.1,9.4],[10.2,0,11.7,15.7,7.8,19.5],[2.0,11.7,0,4.0,5.0,8.3],[5.0,15.7,4.0,0,8.0,4.7],[4.1,7.8,5.0,8.0,0,12],[9.4,19.5,8.3,4.7,12,0]]
+const periods = Array.from({length:53}, (_, n) => 8 * 60 + n * 15)
+const start = 8 * 60
+const end = 22 * 60
+const ranges = [[480,720],[720,1020],[1020,1320]]
+const fmtMoney = n => '$ ' + Math.round(n).toLocaleString('es-AR')
+const clock = n => String(Math.floor(n / 60)).padStart(2,'0') + ':' + String(n % 60).padStart(2,'0')
+const dayFmt = new Intl.DateTimeFormat('es-AR',{weekday:'short',timeZone:'UTC'})
+const dateFmt = new Intl.DateTimeFormat('es-AR',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})
+const todayParts = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date())
+const today = Object.fromEntries(todayParts.map(({type,value}) => [type,value]))
+const dates = Array.from({length:7}, (_, n) => new Date(Date.UTC(Number(today.year),Number(today.month)-1,Number(today.day)+n+1)))
+let saved = {}
+try { saved = JSON.parse(localStorage.getItem('dialisto-v01')) || {} } catch {}
+const state = {day:0,time:600,round:false,repeat:{},period:0,bookings:saved.bookings || [],alerts:saved.alerts || [],deposit:saved.deposit || 50,alias:saved.alias || '',cancelId:null}
+const store = () => { try { localStorage.setItem('dialisto-v01',JSON.stringify({bookings:state.bookings,alerts:state.alerts,deposit:state.deposit,alias:state.alias})) } catch {} }
+const dateId = index => dates[index].toISOString().slice(0,10)
+const option = (value,label) => new Option(label,value)
+for (const [index,name] of locations.entries()) for (const id of ['origin','destination']) $(id).add(option(index,name))
+$('destination').value = '1'
+$('setting').value = state.deposit
+$('alias').value = state.alias
+function trip(){
+  const from = Number($('origin').value)
+  const to = Number($('destination').value)
+  const wait = state.round ? Number($('wait').value) : 0
+  const km = routes[from][to]
+  const minutes = Math.ceil(km*1.85 + 3)
+  return {from,to,wait,km:km * (state.round ? 2 : 1),nominal:minutes * (state.round ? 2 : 1),valid:from !== to,finish:state.round ? from : to}
+}
+function estimate(journey,time){
+  const rush = (time >= 450 && time < 570) || (time >= 1020 && time < 1170)
+  const uncertainty = Math.max(5, Math.ceil(journey.nominal * (rush ? .34 : .22)))
+  return {low:Math.max(1,journey.nominal-4)+journey.wait,high:journey.nominal+uncertainty+journey.wait,occupied:journey.nominal+uncertainty+journey.wait+15}
+}
+const fixed = day => [{time:690,end:765,from:0,finish:3,label:'Bloque demo'}, ...((dates[day].getUTCDate()%2===0) ? [{time:990,end:1060,from:4,finish:2,label:'Bloque demo'}] : [])]
+const blocks = day => [...fixed(day),...state.bookings.filter(b => b.date===dateId(day) && b.status!=='Cancelado')].sort((a,b)=>a.time-b.time)
+const transferTime = (from,to) => from === to ? 0 : Math.ceil(routes[from][to]*1.85+3)
+function available(day,time,journey){
+  if (!journey.valid || !periods.includes(time)) return false
+  const until = time + estimate(journey,time).occupied
+  if (until > end) return false
+  return blocks(day).every(b => time >= b.end + transferTime(b.finish,journey.from) || until + transferTime(journey.finish,b.from) <= b.time)
+}
+function selected(){return [[state.day,state.time], ...Object.entries(state.repeat).filter(([key])=>Number(key)!==state.day).map(([key,time])=>[Number(key),time])].sort((a,b)=>a[0]-b[0])}
+function quote(){ const j=trip(); const per=j.valid?Math.ceil((3500+j.km*690+j.wait*130)/100)*100:0; const count=selected().length; return {per,count,total:per*count,deposit:Math.ceil(per*count*state.deposit/100),j}; }
+function makeButton(label,cls,fn){const el=document.createElement('button');el.textContent=label;el.className=cls;el.onclick=fn;return el}
+function textNode(tag,label,parent,cls){const el=document.createElement(tag);el.textContent=label;if(cls)el.className=cls;parent.append(el);return el}
+function render(){
+  const {j,count,total,deposit}=quote()
+  const [fromTime,toTime]=ranges[state.period]
+  const visible=periods.filter(t=>t>=fromTime && t<toTime)
+  if(!visible.includes(state.time) || !available(state.day,state.time,j)){
+    const first=visible.find(t=>available(state.day,t,j))
+    if(first!==undefined)state.time=first
+  }
+  $('period').value=state.period
+  $('waitWrap').hidden=!state.round
+  $('one').setAttribute('aria-pressed',!state.round)
+  $('round').setAttribute('aria-pressed',state.round)
+  $('dates').replaceChildren(...dates.map((d,i)=>{
+    const el=makeButton('','day',()=>{state.day=i;delete state.repeat[i];render()})
+    textNode('span',dayFmt.format(d),el);textNode('strong',d.getUTCDate(),el)
+    el.setAttribute('aria-pressed',i===state.day);return el
+  }))
+  $('slots').replaceChildren(...visible.map(t=>{
+    const el=makeButton(clock(t),'slot',()=>{state.time=t;render()})
+    el.disabled=!available(state.day,t,j)
+    el.setAttribute('aria-pressed',!el.disabled && t===state.time);return el
+  }))
+  $('recurring').replaceChildren(...dates.flatMap((d,i)=>{
+    if(i===state.day)return []
+    const el=document.createElement('label')
+    const check=document.createElement('input');check.type='checkbox';check.checked=Object.hasOwn(state.repeat,i)
+    const pick=document.createElement('select');pick.setAttribute('aria-label','Horario ' + dateFmt.format(d))
+    const valid=periods.filter(t=>available(i,t,j))
+    const old=state.repeat[i]
+    if(check.checked && !valid.includes(old)){const invalid=option(old,clock(old)+' · ocupado');invalid.disabled=true;pick.add(invalid)}
+    for(const t of valid)pick.add(option(t,clock(t)))
+    check.disabled=!check.checked && !valid.length
+    pick.disabled=!check.checked || !valid.length
+    if(check.checked)pick.value=old
+    check.onchange=()=>{if(check.checked)state.repeat[i]=valid.includes(state.time)?state.time:valid[0];else delete state.repeat[i];render()}
+    pick.onchange=()=>{state.repeat[i]=Number(pick.value);render()}
+    el.append(check);textNode('span',dateFmt.format(d),el);el.append(pick)
+    return [el]
+  }))
+  const e=estimate(j,state.time)
+  const valid=visible.includes(state.time) && selected().every(([d,t])=>available(d,t,j))
+  $('km').textContent=j.valid?j.km.toLocaleString('es-AR',{maximumFractionDigits:1})+' km':'—'
+  $('eta').textContent=j.valid?e.low+'–'+e.high+' min':'—'
+  $('free').textContent=visible.includes(state.time) && available(state.day,state.time,j)?clock(state.time+e.occupied):'—'
+  $('count').textContent=count===1?'1 fecha':count+' fechas'
+  $('waitPrice').textContent=fmtMoney(j.wait*130*count)
+  $('total').textContent=fmtMoney(total)
+  $('depositLabel').textContent='Seña · '+state.deposit+'%'
+  $('deposit').textContent=fmtMoney(deposit)
+  $('balance').textContent=fmtMoney(total-deposit)
+  $('reserve').disabled=!valid
+  $('checkoutStatus').textContent=valid?'':j.valid?'Revisá el horario de las fechas seleccionadas.':'Elegí dos puntos diferentes.'
+  drawMap(j)
+}
+function drawMap(j){
+  const canvas=$('map'), w=canvas.clientWidth, h=canvas.clientHeight
+  if(!w || !h)return
+  const scale=Math.min(devicePixelRatio || 1,2)
+  canvas.width=w*scale;canvas.height=h*scale
+  const ctx=canvas.getContext('2d')
+  ctx.scale(scale*w/500,scale*h/240)
+  ctx.fillStyle='#294d40';ctx.fillRect(0,0,500,240)
+  ctx.strokeStyle='#416353';ctx.lineWidth=1
+  for(let x=-180;x<640;x+=18){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x-115,240);ctx.stroke()}
+  for(let y=-210;y<350;y+=17){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(500,y+124);ctx.stroke()}
+  ctx.fillStyle='#1b4139';ctx.beginPath();ctx.moveTo(368,0);ctx.bezierCurveTo(363,59,340,99,395,122);ctx.bezierCurveTo(417,128,407,176,472,180);ctx.lineTo(500,155);ctx.lineTo(500,0);ctx.fill()
+  ctx.strokeStyle='#779985';ctx.stroke()
+  if(!j.valid)return
+  const points=[[294,115],[105,62],[285,152],[372,170],[170,99],[415,203]]
+  const [ax,ay]=points[j.from], [bx,by]=points[j.to]
+  const mid=(ax+bx)/2
+  ctx.strokeStyle='#d7f296';ctx.lineWidth=4;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(mid,ay-8);ctx.lineTo(mid+12,by+12);ctx.lineTo(bx,by);ctx.stroke()
+  for(const [x,y,label] of [[ax,ay,'A'],[bx,by,'B']]){ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);ctx.fillStyle='#d7f296';ctx.fill();ctx.fillStyle='#17382f';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(label,x,y+4)}
+}
+function tab(active){
+  const titles={book:['Reservá tu viaje.','Elegí el trayecto y encontrá un horario que contemple todo tu viaje.'],trips:['Mis viajes.','Consultá reservas, confirmaciones y avisos de llegada.'],driver:['Agenda del chofer.','Administrá los viajes, la seña y los avisos al pasajero.']}
+  for(const id of Object.keys(titles)){ $(id).hidden=id!==active;$('tab-'+id).setAttribute('aria-pressed',id===active)}
+  $('heading').textContent=titles[active][0];$('subtitle').textContent=titles[active][1]
+  if(active==='book')render();else renderBookings()
+}
+function emit(booking,msg){state.alerts.unshift({date:booking.date,time:booking.time,msg});store()}
+function renderBookings(){
+  const daySelect=document.createElement('select');daySelect.setAttribute('aria-label','Fecha de la agenda')
+  dates.forEach((d,i)=>daySelect.add(option(i,dateFmt.format(d))))
+  daySelect.value=state.day;daySelect.onchange=()=>{state.day=Number(daySelect.value);renderBookings()}
+  $('driverDate').replaceChildren(daySelect)
+  $('timeline').replaceChildren();$('agendaBlocks').replaceChildren()
+  const asPercent=n=>100*(n-start)/(end-start)
+  for(const b of blocks(state.day)){
+    const block=textNode('span','',$('timeline'));block.style.left=asPercent(b.time)+'%';block.style.width=(asPercent(b.end)-asPercent(b.time))+'%'
+    if(b.id)block.className='selected'
+    textNode('div',clock(b.time)+'–'+clock(b.end)+' · '+(b.label || locations[b.from]+' → '+locations[b.to]),$('agendaBlocks'),'block')
+  }
+  for(const [id,list,driver] of [['customerList',state.bookings,false],['driverList',state.bookings.filter(b=>b.date===dateId(state.day)),true]]){
+    const target=$(id);target.replaceChildren()
+    if(!list.length)textNode('p','Todavía no hay reservas para mostrar.',target,'muted')
+    for(const b of list){
+      const row=textNode('article','',target,'booking')
+      textNode('h3',locations[b.from]+' → '+locations[b.to],row)
+      textNode('p',dateFmt.format(new Date(b.date+'T00:00Z'))+' · '+clock(b.time)+' · '+b.status,row)
+      textNode('small',(b.round?'Ida y vuelta':'Solo ida')+(b.wait?' · '+b.wait+' min de espera':'')+' · '+fmtMoney(b.price),row)
+      if(!driver || b.status==='Cancelado')continue
+      const actions=textNode('div','',row,'actions')
+      if(b.status==='En revisión')actions.append(makeButton('Validar seña simulada','secondary',()=>{b.status='Confirmado';emit(b,'Tu seña fue validada. Viaje confirmado.');renderBookings()}))
+      if(b.status==='Confirmado')actions.append(makeButton('Estoy afuera','secondary',()=>{b.status='Chofer en origen';emit(b,'Estoy en el punto de retiro. Tenés 5 minutos de tolerancia desde este aviso.');renderBookings()}))
+      actions.append(makeButton('Cancelar','secondary danger',()=>{state.cancelId=b.id;$('reason').selectedIndex=0;$('message').value=$('reason').value;$('cancel').showModal()}))
+    }
+  }
+  const notices=$('notifications');notices.replaceChildren()
+  if(!state.alerts.length)textNode('p','Los avisos de tus viajes aparecerán aquí.',notices,'muted')
+  for(const a of state.alerts){const line=textNode('div','',notices,'booking');textNode('small',dateFmt.format(new Date(a.date+'T00:00Z'))+' · '+clock(a.time),line);textNode('p',a.msg,line)}
+}
+for(const id of ['book','trips','driver'])$('tab-'+id).onclick=()=>tab(id)
+for(const id of ['origin','destination','wait'])$(id).onchange=render
+$('period').onchange=()=>{state.period=Number($('period').value);render()}
+$('one').onclick=()=>{state.round=false;render()}
+$('round').onclick=()=>{state.round=true;render()}
+$('reserve').onclick=()=>{
+  $('checkoutIntro').textContent=quote().count+' fecha(s) · Seña '+fmtMoney(quote().deposit)
+  $('pay').value='online';$('proof').value='';$('transfer').hidden=true
+  $('transferAlias').textContent=state.alias || 'dialisto.demo'
+  $('confirmCheckout').textContent='Simular confirmación'
+  $('checkout').showModal()
+}
+$('pay').onchange=()=>{$('transfer').hidden=$('pay').value!=='transfer';$('confirmCheckout').textContent=$('transfer').hidden?'Simular confirmación':'Enviar a revisión'}
+$('closeCheckout').onclick=()=>$('checkout').close()
+$('confirmCheckout').onclick=()=>{
+  const {j,per}=quote(), selection=selected()
+  if(!selection.every(([day,time])=>available(day,time,j))){$('checkout').close();render();return}
+  const transfer=$('pay').value==='transfer'
+  for(const [day,time] of selection){
+    const b={id:crypto.randomUUID?.() || Date.now()+'-'+day,date:dateId(day),time,end:time+estimate(j,time).occupied,from:j.from,to:j.to,finish:j.finish,wait:j.wait,round:state.round,price:per,status:transfer?'En revisión':'Confirmado'}
+    state.bookings.push(b);emit(b,transfer?'La seña simulada está en revisión.':'Tu viaje quedó confirmado en la demo.')
+  }
+  state.repeat={};$('repeat').open=false;$('checkout').close();tab('trips')
+}
+$('reason').onchange=()=>$('message').value=$('reason').value
+$('closeCancel').onclick=()=>$('cancel').close()
+$('confirmCancel').onclick=()=>{
+  const b=state.bookings.find(item=>item.id===state.cancelId)
+  if(b && b.status!=='Cancelado'){b.status='Cancelado';emit(b,($('message').value.trim() || $('reason').value)+' Tu viaje fue cancelado en la demo.')}
+  $('cancel').close();renderBookings()
+}
+$('settingsSave').onclick=()=>{state.deposit=Number($('setting').value);state.alias=$('alias').value.trim();store();$('settingsStatus').textContent='Configuración guardada en este navegador.'}
+window.addEventListener('resize',()=>drawMap(trip()))
+render()
+</script>
+</html>
