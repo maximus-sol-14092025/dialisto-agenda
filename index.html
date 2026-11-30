@@ -7,6 +7,7 @@
 <style>
 :root{--paper:#f3f2ec;--white:#fffefa;--ink:#152c27;--muted:#53665e;--line:#dce2d9;--lime:#d7f296;--green:#1b4b3c;--radius:24px}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.52 Inter,system-ui,sans-serif}button,input,select,textarea{font:inherit}button,select{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #518e66;outline-offset:2px}button{color:inherit}header{background:var(--white);border-bottom:1px solid var(--line)}.wrap{max-width:1210px;margin:auto;padding:0 30px}nav{display:flex;align-items:center;gap:12px;min-height:78px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:10px;font-size:28px;letter-spacing:-1.8px;font-weight:850;margin-right:auto}.mark{display:grid;place-items:center;width:38px;height:38px;background:var(--green);color:var(--lime);border-radius:12px;font-size:24px}.mark:before{content:"";width:14px;height:14px;border-top:3px solid currentColor;border-right:3px solid currentColor;margin-top:-4px;margin-left:4px}.mark:after{content:"";width:20px;height:3px;background:currentColor;position:absolute;transform:rotate(-45deg)}.mark{position:relative}.navbtn,.chip,.day,.slot,.secondary{background:transparent;border:1px solid var(--line);border-radius:12px;padding:9px 14px;font-weight:700}.navbtn{border-color:transparent}.navbtn[aria-pressed=true],.chip[aria-pressed=true],.day[aria-pressed=true],.slot[aria-pressed=true]{background:var(--lime);border-color:#a7c56b}.badge{font-size:12px;background:#e4eadf;border-radius:999px;padding:5px 10px;font-weight:750;white-space:nowrap}.intro{display:flex;justify-content:space-between;gap:20px;align-items:end;margin:34px 0 24px}.location{font-weight:750;color:var(--green);font-size:13px}h1,h2,h3,p{margin:0}h1{font-size:clamp(38px,6vw,70px);line-height:1.02;letter-spacing:-.071em;margin:7px 0 12px}h2{font-size:23px;letter-spacing:-.045em}h3{font-size:16px}.muted,small{color:var(--muted)}.grid{display:grid;grid-template-columns:minmax(0,1.13fr) minmax(0,.87fr);gap:20px;align-items:start}.panel{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin-bottom:18px}.panel h2{margin-bottom:13px}.section{margin-top:21px}.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}.chips,.days,.slots,.actions{display:flex;flex-wrap:wrap;gap:8px}label{display:grid;gap:5px;font-size:13px;font-weight:740}input,select,textarea{width:100%;min-height:44px;background:#f7f8f3;border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--ink)}.day{min-width:59px;flex:1;padding:6px}.day span{display:block;font-size:12px}.day strong{font-size:20px}.slot:disabled{opacity:.5;cursor:default;text-decoration:line-through}.slot{padding:7px 10px}.schematic{overflow:hidden;padding:0;background:#193c32;color:white;border-color:#193c32}.map{height:225px;position:relative;background:#244a3e}.map canvas{width:100%;height:100%;display:block}.map-label{position:absolute;left:16px;top:14px;background:#17382f;color:#f0f7e9;padding:5px 10px;border-radius:7px;font-size:12px}.metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:15px 18px 18px}.metrics strong{display:block;font-size:19px;color:var(--lime);letter-spacing:-.04em}.metrics small{color:#d4e4d8}.line{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:8px 0;border-bottom:1px solid var(--line)}.line strong{text-align:right}.line.total{font-size:24px;letter-spacing:-.045em;border:0}.primary{width:100%;min-height:46px;background:var(--green);color:white;border:0;border-radius:12px;padding:10px 15px;font-weight:800}.primary:disabled{opacity:.6;cursor:default}.status{margin-top:12px;font-size:13px;color:#244e3a}.note{background:#edf2e7;border-radius:12px;padding:10px 13px;margin-top:10px}.booking{border-top:1px solid var(--line);padding:14px 0}.booking:last-child{padding-bottom:0}.booking .actions{margin-top:9px}.danger{color:#a73527}.schedule{display:grid;gap:8px}.schedule label{grid-template-columns:22px minmax(70px,1fr) 100px;align-items:center}.schedule input[type=checkbox]{width:18px;min-height:18px;accent-color:var(--green)}.schedule select{min-height:35px;padding:4px 8px}.timeline{height:10px;margin-top:10px;background:#e2ebe0;border-radius:99px;position:relative;overflow:hidden}.timeline span{position:absolute;background:#558461;height:100%;border-radius:99px}.timeline span.selected{background:#a5ba38}.block{padding:9px 0;border-bottom:1px solid var(--line)}footer{padding:14px 0 25px;color:var(--muted);font-size:13px}dialog{width:min(480px,calc(100% - 24px));border:1px solid var(--line);border-radius:20px;background:var(--white);color:var(--ink);padding:23px}dialog::backdrop{background:#0d2521a8}[hidden]{display:none!important}@media(max-width:800px){.grid{grid-template-columns:1fr}.wrap{padding:0 16px}.intro{margin-top:24px}.panel{padding:18px}.schematic{padding:0}.navbtn{padding:7px;font-size:13px}nav{gap:5px;padding:9px 0;min-height:62px}.brand{font-size:24px}.mark{width:33px;height:33px}.intro .badge{display:none}}@media(max-width:400px){.split{grid-template-columns:1fr}.metrics strong{font-size:16px}}
+.address-lookup{display:grid;gap:10px}.address-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.address-tools button,.address-tools select{min-height:38px;padding:5px 10px;font-size:13px}.address-tools select{width:auto;min-width:0;max-width:100%;flex:1}.address-tools button[aria-pressed=true]{background:#e6f0d9;border-color:#b0c498}.address-choice{margin-top:8px}.address-help{display:block;margin:0}.manual-form summary{cursor:pointer}.credit{padding:0 18px 12px;color:#d4e4d8;font-size:11px}.credit a{color:inherit}.date-caption{margin-top:9px;color:var(--muted)}.map-empty{position:absolute;inset:0;display:grid;place-items:center;color:#e5eee4;font-weight:650;pointer-events:none}.route-errors{color:#963929}.line strong{overflow-wrap:anywhere}
 </style>
 <header><div class="wrap"><nav aria-label="Vistas de la agenda">
 <div class="brand"><span class="mark" aria-hidden="true"></span>DíaListo</div>
@@ -20,28 +21,37 @@
 <div>
 <section class="panel">
 <h2>Tu recorrido</h2>
-<div class="split"><label>Desde<select id="origin"></select></label><label>Hasta<select id="destination"></select></label></div>
+<form id="routeForm" class="address-lookup">
+<div class="split">
+  <div><label for="origin">Origen</label><input id="origin" required maxlength="140" placeholder="Calle y altura" autocomplete="off"><div id="originTools" class="address-tools"><button type="button" id="originSave" class="secondary">Guardar origen</button><select id="originSaved" aria-label="Orígenes guardados" hidden></select></div><label class="address-choice" id="originChoiceWrap" hidden>Coincidencias de origen<select id="originChoice"></select></label></div>
+  <div><label for="destination">Destino</label><input id="destination" required maxlength="140" placeholder="Calle y altura" autocomplete="off"><div id="destinationTools" class="address-tools"><button type="button" id="destinationSave" class="secondary">Guardar destino</button><select id="destinationSaved" aria-label="Destinos guardados" hidden></select></div><label class="address-choice" id="destinationChoiceWrap" hidden>Coincidencias de destino<select id="destinationChoice"></select></label></div>
+</div>
+<small class="address-help">Mar del Plata y alrededores. Al calcular, las direcciones se consultan en Georef y las coordenadas en el servicio de rutas de OpenStreetMap.</small>
+<button type="submit" class="primary" id="calculate">Calcular recorrido</button>
+</form>
+<p id="routeStatus" class="status" role="status"></p>
+<details id="manual" class="section manual-form"><summary>Cargar mi propia estimación</summary><form id="manualForm" class="address-lookup section"><small>Ingresá los datos del recorrido completo. Para ida y vuelta, sumá ambos tramos. La espera se agrega aparte.</small><div class="split"><label>Distancia total (km)<input id="manualKm" type="number" min="0.1" max="1000" step="0.1" required></label><label>Tiempo de manejo (min)<input id="manualTime" type="number" min="1" max="840" step="1" required></label></div><button type="submit" class="secondary">Usar esta estimación</button></form></details>
 <div class="chips section" aria-label="Tipo de recorrido"><button id="one" class="chip" aria-pressed="true">Solo ida</button><button id="round" class="chip" aria-pressed="false">Ida y vuelta</button></div>
 <label id="waitWrap" class="section" hidden>Espera en destino<select id="wait"><option value="0">Sin espera</option><option value="15">15 minutos</option><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option><option value="90">1 hora y media</option></select></label>
 </section>
 <section class="panel">
 <h2>¿Cuándo te buscamos?</h2>
 <div class="days" id="dates"></div>
-<h3 class="section">Horario de retiro</h3><p class="muted"><small>Los horarios tachados no tienen espacio para este recorrido.</small></p>
+<h3 class="section">Horario de retiro</h3><p class="muted"><small id="slotHint">Calculá un recorrido para ver qué horarios tienen espacio.</small></p><p id="selectedDate" class="date-caption"></p>
 <label class="section">Franja horaria<select id="period"><option value="0">Mañana · 08 a 12</option><option value="1">Tarde · 12 a 17</option><option value="2">Noche · 17 a 22</option></select></label>
 <div class="slots" id="slots" style="margin-top:9px"></div>
 <details class="section" id="repeat"><summary>Repetir durante la semana</summary><p class="muted"><small>Marcá días adicionales y ajustá el horario de cada uno.</small></p><div id="recurring" class="schedule"></div></details>
 </section>
 </div>
 <aside>
-<section class="panel schematic"><div class="map"><canvas id="map" aria-label="Esquema de recorrido"></canvas><span class="map-label">Recorrido ilustrativo</span></div><div class="metrics"><div><small>Distancia</small><strong id="km"></strong></div><div><small>Tiempo estimado</small><strong id="eta"></strong></div><div><small>Agenda libre desde</small><strong id="free"></strong></div></div></section>
+<section class="panel schematic"><div class="map"><canvas id="map" aria-label="Esquema de recorrido"></canvas><span class="map-label" id="mapLabel">Recorrido</span><div class="map-empty" id="mapEmpty">Completá el origen y el destino</div></div><div class="metrics"><div><small>Distancia</small><strong id="km"></strong></div><div><small>Tiempo estimado</small><strong id="eta"></strong></div><div><small>Agenda libre desde</small><strong id="free"></strong></div></div><div id="routeCredit" class="credit" hidden>Direcciones por <a href="https://www.argentina.gob.ar/node/382958" target="_blank" rel="noopener">Georef</a> · Ruta por OSRM · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Corregir el mapa</a></div></section>
 <section class="panel"><h2>Resumen y seña</h2><div class="line"><span>Viajes</span><strong id="count"></strong></div><div class="line"><span>Espera en destino</span><strong id="waitPrice"></strong></div><div class="line total"><span>Total estimado</span><strong id="total"></strong></div><div class="line"><span id="depositLabel">Seña</span><strong id="deposit"></strong></div><div class="line"><span>Saldo</span><strong id="balance"></strong></div>
 <p class="note"><small>Tolerancia al pasar a buscarte: 5 min desde el aviso de llegada. Los pagos y avisos de esta demo son simulados.</small></p><button class="primary section" id="reserve">Reservar en demo</button><p role="status" class="status" id="checkoutStatus"></p></section>
 </aside></section>
 <section id="trips" aria-labelledby="tab-trips" class="grid" hidden><section class="panel"><h2>Mis reservas</h2><div id="customerList"></div></section><aside class="panel"><h2>Mis avisos</h2><div id="notifications" aria-live="polite"></div></aside></section>
 <section id="driver" aria-labelledby="tab-driver" class="grid" hidden><section class="panel"><h2>Agenda y reservas</h2><div id="driverDate"></div><div class="timeline" id="timeline"></div><div id="agendaBlocks"></div><div class="section" id="driverList"></div></section>
 <aside class="panel"><h2>Configuración de seña</h2><label>Anticipo requerido<select id="setting"><option value="25">25%</option><option value="50">50%</option><option value="100">100% por adelantado</option></select></label><label class="section">Alias de transferencia de ejemplo<input id="alias" maxlength="60" placeholder="dialisto.demo"></label><button class="primary section" id="settingsSave">Guardar configuración</button><p class="status" id="settingsStatus" role="status"></p></aside></section>
-<footer>by Maximus Digital · Demo V01</footer>
+<footer>by Maximus Digital · Demo V02</footer>
 </main>
 <dialog id="checkout"><h2>Simular reserva</h2><p class="muted" id="checkoutIntro"></p><label class="section">Forma de seña<select id="pay"><option value="online">Pago en línea simulado</option><option value="transfer">Transferencia simulada</option></select></label><div id="transfer" class="note" hidden><p>Alias de ejemplo <strong id="transferAlias"></strong></p><label>Comprobante ficticio (opcional)<input type="file" id="proof" accept="image/*,application/pdf"></label><small>El archivo queda en tu dispositivo. Se simula su revisión.</small></div><div class="actions section"><button class="secondary" id="closeCheckout">Volver</button><button class="secondary" id="confirmCheckout">Simular confirmación</button></div></dialog>
 <dialog id="cancel"><h2>Cancelar viaje</h2><label class="section">Motivo<select id="reason"><option>Tuve un inconveniente con el vehículo.</option><option>Tuve un imprevisto personal.</option><option>Hubo un incidente en el tránsito.</option></select></label><label class="section">Mensaje para el pasajero<textarea id="message" maxlength="360" rows="3"></textarea></label><div class="actions section"><button class="secondary" id="closeCancel">Volver</button><button class="secondary danger" id="confirmCancel">Cancelar y generar aviso</button></div></dialog>
@@ -49,7 +59,13 @@
 'use strict'
 const $ = id => document.getElementById(id)
 const locations = ['Plaza Colón','Aeropuerto Astor Piazzolla','Güemes','Puerto','Estación Ferroautomotora','Punta Mogotes']
-const routes = [[0,10.2,2.0,5.0,4.1,9.4],[10.2,0,11.7,15.7,7.8,19.5],[2.0,11.7,0,4.0,5.0,8.3],[5.0,15.7,4.0,0,8.0,4.7],[4.1,7.8,5.0,8.0,0,12],[9.4,19.5,8.3,4.7,12,0]]
+const legacyPoints = [[-57.542,-38.007],[-57.574,-37.934],[-57.536,-38.022],[-57.548,-38.044],[-57.560,-37.987],[-57.551,-38.077]]
+const addressFields = ['origin','destination']
+const keyFor = input => input.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim().toLowerCase()
+const matches = {}
+let currentRoute = null
+let routeRequest = null
+let lastRouteAt = 0
 const periods = Array.from({length:53}, (_, n) => 8 * 60 + n * 15)
 const start = 8 * 60
 const end = 22 * 60
@@ -63,21 +79,198 @@ const today = Object.fromEntries(todayParts.map(({type,value}) => [type,value]))
 const dates = Array.from({length:7}, (_, n) => new Date(Date.UTC(Number(today.year),Number(today.month)-1,Number(today.day)+n+1)))
 let saved = {}
 try { saved = JSON.parse(localStorage.getItem('dialisto-v01')) || {} } catch {}
-const state = {day:0,time:600,round:false,repeat:{},period:0,bookings:saved.bookings || [],alerts:saved.alerts || [],deposit:saved.deposit || 50,alias:saved.alias || '',cancelId:null}
-const store = () => { try { localStorage.setItem('dialisto-v01',JSON.stringify({bookings:state.bookings,alerts:state.alerts,deposit:state.deposit,alias:state.alias})) } catch {} }
+const state = {day:0,time:600,round:false,repeat:{},period:0,bookings:saved.bookings || [],alerts:saved.alerts || [],deposit:saved.deposit || 50,alias:saved.alias || '',places:{origin:saved.places?.origin || [],destination:saved.places?.destination || []},cancelId:null}
+const store = () => { try { localStorage.setItem('dialisto-v01',JSON.stringify({bookings:state.bookings,alerts:state.alerts,deposit:state.deposit,alias:state.alias,places:state.places})); return true } catch { return false } }
 const dateId = index => dates[index].toISOString().slice(0,10)
 const option = (value,label) => new Option(label,value)
-for (const [index,name] of locations.entries()) for (const id of ['origin','destination']) $(id).add(option(index,name))
-$('destination').value = '1'
 $('setting').value = state.deposit
 $('alias').value = state.alias
 function trip(){
-  const from = Number($('origin').value)
-  const to = Number($('destination').value)
   const wait = state.round ? Number($('wait').value) : 0
-  const km = routes[from][to]
-  const minutes = Math.ceil(km*1.85 + 3)
-  return {from,to,wait,km:km * (state.round ? 2 : 1),nominal:minutes * (state.round ? 2 : 1),valid:from !== to,finish:state.round ? from : to}
+  if(!currentRoute) return {valid:false,wait,nominal:0}
+  const {from,to,legs,manual,geometry}=currentRoute
+  if(manual && currentRoute.round!==state.round) return {valid:false,wait,nominal:0}
+  const activeLegs=state.round?legs:legs.slice(0,1)
+  return {from,to,wait,km:activeLegs.reduce((sum,leg)=>sum+leg.distance,0)/1000,
+    nominal:Math.max(1,Math.ceil(activeLegs.reduce((sum,leg)=>sum+leg.duration,0)/60)),
+    valid:true,finish:state.round?from:to,geometry:state.round?geometry?.all:geometry?.outbound,manual}
+}
+const placeLabel = place => typeof place==='number' ? locations[place] : place.label
+const placePoint = place => typeof place==='number' ? legacyPoints[place] : place.point
+function addressStatus(message,error=false){
+  $('routeStatus').textContent=message
+  $('routeStatus').classList.toggle('route-errors',error)
+}
+function addressLabels(){
+  return addressFields.map(field=>$(field).value.trim())
+}
+function checkAddresses(){
+  for(const field of addressFields){
+    if(!keyFor($(field).value)){ $(field).focus();addressStatus('Completá el origen y el destino.',true);return false }
+  }
+  const [from,to]=addressLabels()
+  if(keyFor(from)===keyFor(to)){addressStatus('El origen y el destino deben ser diferentes.',true);return false}
+  return true
+}
+function renderSaved(field){
+  const input=$(field)
+  const list=$(field+'Saved')
+  const value=keyFor(input.value)
+  const exists=state.places[field].some(label=>keyFor(label)===value)
+  const action=$(field+'Save')
+  action.disabled=!value
+  const type=field==='origin'?'origen':'destino'
+  action.textContent=exists?'Quitar '+type+' guardado':'Guardar '+type
+  action.setAttribute('aria-pressed',exists)
+  list.replaceChildren(option('',field==='origin'?'Orígenes guardados':'Destinos guardados'),
+    ...state.places[field].map(label=>option(label,label)))
+  list.hidden=!state.places[field].length
+}
+function invalidateAddress(field){
+  routeRequest?.abort()
+  routeRequest=null
+  $('calculate').disabled=false
+  currentRoute=null
+  delete matches[field]
+  $(field+'ChoiceWrap').hidden=true
+  addressStatus('')
+  renderSaved(field)
+  render()
+}
+for(const field of addressFields){
+  $(field).addEventListener('input',()=>invalidateAddress(field))
+  $(field+'Saved').onchange=event=>{
+    if(!event.target.value)return
+    $(field).value=event.target.value
+    invalidateAddress(field)
+  }
+  $(field+'Choice').onchange=()=>{
+    routeRequest?.abort()
+    routeRequest=null
+    $('calculate').disabled=false
+    currentRoute=null
+    addressStatus('Confirmá las direcciones elegidas con Calcular recorrido.')
+    render()
+  }
+  $(field+'Save').onclick=()=>{
+    const input=$(field).value.trim()
+    const current=state.places[field]
+    const found=current.some(label=>keyFor(label)===keyFor(input))
+    if(!input)return
+    if(!found && current.length>=20){addressStatus('Podés guardar hasta 20 direcciones de cada tipo. Quitá una para agregar otra.',true);return}
+    state.places[field]=found?current.filter(label=>keyFor(label)!==keyFor(input)):[input,...current]
+    const ok=store()
+    if(!ok)state.places[field]=current
+    addressStatus(ok?(found?'Dirección quitada de esta lista.':'Dirección guardada en este navegador.'):'Este navegador no pudo guardar la dirección.',!ok)
+    renderSaved(field)
+  }
+  renderSaved(field)
+}
+async function fetchJson(url,signal){
+  const response=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(10000)])})
+  if(!response.ok)throw new Error('service')
+  return response.json()
+}
+async function getAddress(field,label,signal){
+  if(matches[field]?.label!==label){
+    const query=new URLSearchParams({direccion:label,provincia:'Buenos Aires',departamento:'General Pueyrredon',max:'8'})
+    const result=await fetchJson('https://apis.datos.gob.ar/georef/api/direcciones?'+query,signal)
+    if(signal.aborted)return null
+    const options=new Map()
+    for(const item of result.direcciones || []){
+      const {lat,lon}=item.ubicacion || {}
+      if(!Number.isFinite(lat) || !Number.isFinite(lon))continue
+      const area=item.localidad_censal?.nombre || item.localidad?.nombre || item.departamento?.nombre
+      const name=[item.nomenclatura || label,area].filter(Boolean).join(' · ')
+      options.set(lon+','+lat,{label:name,point:[lon,lat]})
+    }
+    const candidates=[...options.values()]
+    if(candidates.length)matches[field]={label,candidates}
+    if(candidates.length>1){
+      $(field+'Choice').replaceChildren(option('','Elegí la dirección correcta'),...candidates.map((c,i)=>option(i,c.label)))
+      $(field+'ChoiceWrap').hidden=false
+    }
+  }
+  const candidates=matches[field]?.candidates || []
+  if(candidates.length===1)return candidates[0]
+  const choice=$(field+'Choice').value
+  return choice!==''?candidates[Number(choice)] || null:null
+}
+function pointDistance(from,to){
+  const deg=Math.PI/180
+  const ratio=Math.sin((to[1]-from[1])*deg/2)**2 +
+    Math.cos(from[1]*deg)*Math.cos(to[1]*deg)*Math.sin((to[0]-from[0])*deg/2)**2
+  return 12742*Math.asin(Math.sqrt(Math.min(1,ratio)))
+}
+function nearestIndex(coords,point){
+  let closest=0
+  let minimum=Infinity
+  for(let i=0;i<coords.length;i++){
+    const distance=pointDistance(coords[i],point)
+    if(distance<minimum){minimum=distance;closest=i}
+  }
+  return closest
+}
+$('routeForm').onsubmit=async event=>{
+  event.preventDefault()
+  if(!checkAddresses())return
+  const request=new AbortController()
+  routeRequest?.abort()
+  routeRequest=request
+  currentRoute=null
+  const {signal}=request
+  $('calculate').disabled=true
+  addressStatus('Buscando las direcciones y calculando el recorrido…')
+  render()
+  try{
+    const [from,to]=await Promise.all(addressLabels().map((label,i)=>getAddress(addressFields[i],label,signal)))
+    if(signal.aborted)return
+    if(!from || !to){
+      const unresolved=addressFields.filter((field,i)=>!(i===0?from:to))
+      const missing=unresolved.filter(field=>!matches[field])
+      const name=missing.map(field=>field==='origin'?'el origen':'el destino').join(' y ')
+      addressStatus(missing.length?'No pudimos ubicar '+name+'. Revisá calle y altura o cargá tu propia estimación.':'Elegí las coincidencias que correspondan y volvé a calcular.',true)
+      return
+    }
+    if(pointDistance(from.point,to.point)<0.005){
+      addressStatus('Las dos direcciones se ubican en el mismo punto. Revisalas antes de continuar.',true)
+      return
+    }
+    if(Date.now()-lastRouteAt<1000){
+      addressStatus('Esperá un segundo antes de calcular otro recorrido.',true)
+      return
+    }
+    const coordinates=[from.point,to.point,from.point].map(point=>point.join(',')).join(';')
+    lastRouteAt=Date.now()
+    const result=await fetchJson('https://routing.openstreetmap.de/routed-car/route/v1/driving/'+coordinates+'?overview=simplified&geometries=geojson&continue_straight=false',signal)
+    if(signal.aborted)return
+    const route=result.routes?.[0]
+    const all=route?.geometry?.coordinates
+    const turn=result.waypoints?.[1]?.location
+    if(route?.legs?.length!==2 || !all?.length || !turn)throw new Error('route')
+    currentRoute={from,to,legs:route.legs,geometry:{all,outbound:all.slice(0,nearestIndex(all,turn)+1)}}
+    addressStatus('Recorrido calculado: '+from.label+' → '+to.label+'. Elegí una fecha y un horario.')
+  }catch{
+    if(!signal.aborted)addressStatus('El servicio no pudo calcular esta ruta. Reintentá o cargá tu propia estimación.',true)
+  }finally{
+    if(routeRequest===request){
+      routeRequest=null
+      $('calculate').disabled=false
+      render()
+    }
+  }
+}
+$('manualForm').onsubmit=event=>{
+  event.preventDefault()
+  if(!checkAddresses())return
+  routeRequest?.abort()
+  routeRequest=null
+  $('calculate').disabled=false
+  const [from,to]=addressLabels().map(label=>({label}))
+  if(!$('manualKm').validity.valid || !$('manualTime').validity.valid)return
+  currentRoute={from,to,legs:[{distance:$('manualKm').valueAsNumber*1000,duration:$('manualTime').valueAsNumber*60}],manual:true,round:state.round}
+  addressStatus('Usando tu estimación manual.')
+  render()
 }
 function estimate(journey,time){
   const rush = (time >= 450 && time < 570) || (time >= 1020 && time < 1170)
@@ -86,7 +279,11 @@ function estimate(journey,time){
 }
 const fixed = day => [{time:690,end:765,from:0,finish:3,label:'Bloque demo'}, ...((dates[day].getUTCDate()%2===0) ? [{time:990,end:1060,from:4,finish:2,label:'Bloque demo'}] : [])]
 const blocks = day => [...fixed(day),...state.bookings.filter(b => b.date===dateId(day) && b.status!=='Cancelado')].sort((a,b)=>a.time-b.time)
-const transferTime = (from,to) => from === to ? 0 : Math.ceil(routes[from][to]*1.85+3)
+function transferTime(from,to){
+  if(from===to || keyFor(placeLabel(from))===keyFor(placeLabel(to)))return 0
+  const a=placePoint(from), b=placePoint(to)
+  return a && b ? Math.ceil(pointDistance(a,b)*2.6+4) : 15
+}
 function available(day,time,journey){
   if (!journey.valid || !periods.includes(time)) return false
   const until = time + estimate(journey,time).occupied
@@ -142,13 +339,15 @@ function render(){
   $('eta').textContent=j.valid?e.low+'–'+e.high+' min':'—'
   $('free').textContent=visible.includes(state.time) && available(state.day,state.time,j)?clock(state.time+e.occupied):'—'
   $('count').textContent=count===1?'1 fecha':count+' fechas'
+  $('selectedDate').textContent=j.valid && visible.includes(state.time) && available(state.day,state.time,j)?'Retiro elegido · '+dateFmt.format(dates[state.day])+' · '+clock(state.time):''
+  $('slotHint').textContent=j.valid?'Los horarios tachados no tienen espacio para este recorrido.':'Calculá un recorrido para ver qué horarios tienen espacio.'
   $('waitPrice').textContent=fmtMoney(j.wait*130*count)
   $('total').textContent=fmtMoney(total)
   $('depositLabel').textContent='Seña · '+state.deposit+'%'
   $('deposit').textContent=fmtMoney(deposit)
   $('balance').textContent=fmtMoney(total-deposit)
   $('reserve').disabled=!valid
-  $('checkoutStatus').textContent=valid?'':j.valid?'Revisá el horario de las fechas seleccionadas.':'Elegí dos puntos diferentes.'
+  $('checkoutStatus').textContent=valid?'':j.valid?'Revisá el horario de las fechas seleccionadas.':'Completá y calculá tu recorrido para reservar.'
   drawMap(j)
 }
 function drawMap(j){
@@ -160,16 +359,26 @@ function drawMap(j){
   ctx.scale(scale*w/500,scale*h/240)
   ctx.fillStyle='#294d40';ctx.fillRect(0,0,500,240)
   ctx.strokeStyle='#416353';ctx.lineWidth=1
-  for(let x=-180;x<640;x+=18){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x-115,240);ctx.stroke()}
-  for(let y=-210;y<350;y+=17){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(500,y+124);ctx.stroke()}
-  ctx.fillStyle='#1b4139';ctx.beginPath();ctx.moveTo(368,0);ctx.bezierCurveTo(363,59,340,99,395,122);ctx.bezierCurveTo(417,128,407,176,472,180);ctx.lineTo(500,155);ctx.lineTo(500,0);ctx.fill()
-  ctx.strokeStyle='#779985';ctx.stroke()
-  if(!j.valid)return
-  const points=[[294,115],[105,62],[285,152],[372,170],[170,99],[415,203]]
-  const [ax,ay]=points[j.from], [bx,by]=points[j.to]
-  const mid=(ax+bx)/2
-  ctx.strokeStyle='#d7f296';ctx.lineWidth=4;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(mid,ay-8);ctx.lineTo(mid+12,by+12);ctx.lineTo(bx,by);ctx.stroke()
-  for(const [x,y,label] of [[ax,ay,'A'],[bx,by,'B']]){ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);ctx.fillStyle='#d7f296';ctx.fill();ctx.fillStyle='#17382f';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(label,x,y+4)}
+  for(let x=-180;x<640;x+=22){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x-115,240);ctx.stroke()}
+  for(let y=-210;y<350;y+=21){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(500,y+124);ctx.stroke()}
+  $('mapEmpty').hidden=!!j.geometry?.length
+  $('mapEmpty').textContent=j.manual?'Estimación ingresada a mano':'Completá el origen y el destino'
+  $('mapLabel').textContent=j.valid && !j.manual?'Trazado estimado':'Recorrido'
+  $('routeCredit').hidden=!j.valid || !!j.manual
+  if(!j.geometry?.length)return
+  const coords=j.geometry
+  const lons=coords.map(point=>point[0]), lats=coords.map(point=>point[1])
+  const minX=Math.min(...lons), maxX=Math.max(...lons), minY=Math.min(...lats), maxY=Math.max(...lats)
+  const lonFactor=Math.cos(minY*Math.PI/180)
+  const zoom=Math.min(414/(Math.max(0.00001,maxX-minX)*lonFactor),150/Math.max(0.00001,maxY-minY))
+  const project=([lon,lat])=>[250+(lon-(minX+maxX)/2)*lonFactor*zoom,125- (lat-(minY+maxY)/2)*zoom]
+  const path=coords.map(project)
+  ctx.strokeStyle='#d7f296';ctx.lineWidth=4;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath()
+  path.forEach(([x,y],i)=>i===0?ctx.moveTo(x,y):ctx.lineTo(x,y))
+  ctx.stroke()
+  const [ax,ay]=path[0], [bx,by]=path[nearestIndex(coords,j.to.point)]
+  for(const [x,y,label] of [[ax,ay,'A'],[bx,by,'B']]){ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.fillStyle='#d7f296';ctx.fill();ctx.fillStyle='#17382f';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(label,x,y+4)}
+
 }
 function tab(active){
   const titles={book:['Reservá tu viaje.','Elegí el trayecto y encontrá un horario que contemple todo tu viaje.'],trips:['Mis viajes.','Consultá reservas, confirmaciones y avisos de llegada.'],driver:['Agenda del chofer.','Administrá los viajes, la seña y los avisos al pasajero.']}
@@ -188,14 +397,14 @@ function renderBookings(){
   for(const b of blocks(state.day)){
     const block=textNode('span','',$('timeline'));block.style.left=asPercent(b.time)+'%';block.style.width=(asPercent(b.end)-asPercent(b.time))+'%'
     if(b.id)block.className='selected'
-    textNode('div',clock(b.time)+'–'+clock(b.end)+' · '+(b.label || locations[b.from]+' → '+locations[b.to]),$('agendaBlocks'),'block')
+    textNode('div',clock(b.time)+'–'+clock(b.end)+' · '+(b.label || placeLabel(b.from)+' → '+placeLabel(b.to)),$('agendaBlocks'),'block')
   }
   for(const [id,list,driver] of [['customerList',state.bookings,false],['driverList',state.bookings.filter(b=>b.date===dateId(state.day)),true]]){
     const target=$(id);target.replaceChildren()
     if(!list.length)textNode('p','Todavía no hay reservas para mostrar.',target,'muted')
     for(const b of list){
       const row=textNode('article','',target,'booking')
-      textNode('h3',locations[b.from]+' → '+locations[b.to],row)
+      textNode('h3',placeLabel(b.from)+' → '+placeLabel(b.to),row)
       textNode('p',dateFmt.format(new Date(b.date+'T00:00Z'))+' · '+clock(b.time)+' · '+b.status,row)
       textNode('small',(b.round?'Ida y vuelta':'Solo ida')+(b.wait?' · '+b.wait+' min de espera':'')+' · '+fmtMoney(b.price),row)
       if(!driver || b.status==='Cancelado')continue
@@ -210,12 +419,22 @@ function renderBookings(){
   for(const a of state.alerts){const line=textNode('div','',notices,'booking');textNode('small',dateFmt.format(new Date(a.date+'T00:00Z'))+' · '+clock(a.time),line);textNode('p',a.msg,line)}
 }
 for(const id of ['book','trips','driver'])$('tab-'+id).onclick=()=>tab(id)
-for(const id of ['origin','destination','wait'])$(id).onchange=render
+$('wait').onchange=render
 $('period').onchange=()=>{state.period=Number($('period').value);render()}
-$('one').onclick=()=>{state.round=false;render()}
-$('round').onclick=()=>{state.round=true;render()}
+function changeTripType(round){
+  if(round===state.round)return
+  state.round=round
+  if(currentRoute?.manual){
+    currentRoute=null
+    addressStatus('Ajustá la distancia y el tiempo estimados al nuevo tipo de recorrido.')
+  }
+  render()
+}
+$('one').onclick=()=>changeTripType(false)
+$('round').onclick=()=>changeTripType(true)
 $('reserve').onclick=()=>{
-  $('checkoutIntro').textContent=quote().count+' fecha(s) · Seña '+fmtMoney(quote().deposit)
+  const {j,count,deposit}=quote()
+  $('checkoutIntro').textContent=placeLabel(j.from)+' → '+placeLabel(j.to)+' · '+count+' fecha(s) · Seña '+fmtMoney(deposit)
   $('pay').value='online';$('proof').value='';$('transfer').hidden=true
   $('transferAlias').textContent=state.alias || 'dialisto.demo'
   $('confirmCheckout').textContent='Simular confirmación'
