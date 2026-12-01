@@ -10,15 +10,22 @@
 .address-lookup{display:grid;gap:10px}.address-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.address-tools button,.address-tools select{min-height:38px;padding:5px 10px;font-size:13px}.address-tools select{width:auto;min-width:0;max-width:100%;flex:1}.address-tools button[aria-pressed=true]{background:#e6f0d9;border-color:#b0c498}.address-choice{margin-top:8px}.address-help{display:block;margin:0}.manual-form summary{cursor:pointer}.credit{padding:0 18px 12px;color:#d4e4d8;font-size:11px}.credit a{color:inherit}.date-caption{margin-top:9px;color:var(--muted)}.map-empty{position:absolute;inset:0;display:grid;place-items:center;color:#e5eee4;font-weight:650;pointer-events:none}.route-errors{color:#963929}.line strong{overflow-wrap:anywhere}
 .alternate-slots h3{margin-bottom:8px}.alternate-slots .slot{background:#edf2e7}
 #checkoutDates{margin:8px 0 0;padding-left:20px}
+.demo-profile{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:16px}
+.demo-profile select{width:auto;max-width:100%}
 </style>
 <header><div class="wrap"><nav aria-label="Vistas de la agenda">
 <div class="brand"><span class="mark" aria-hidden="true"></span>DíaListo</div>
 <button id="tab-book" class="navbtn" aria-pressed="true" aria-controls="book">Reservar</button>
 <button id="tab-trips" class="navbtn" aria-pressed="false" aria-controls="trips">Mis viajes</button>
-<button id="tab-driver" class="navbtn" aria-pressed="false" aria-controls="driver">Chofer</button>
+<button id="tab-driver" class="navbtn" aria-pressed="false" aria-controls="driver">Chofer de prueba</button>
 </nav></div></header>
 <main class="wrap">
 <div class="intro"><div><div class="location">Mar del Plata · Traslados programados</div><h1 id="heading">Reservá tu viaje.</h1><p class="muted" id="subtitle">Elegí el trayecto y encontrá un horario que contemple todo tu viaje.</p></div><span class="badge">Demo interactiva</span></div>
+<div class="demo-profile">
+<label for="demoPassenger">Pasajero de prueba</label>
+<select id="demoPassenger"><option value="passenger-a">Pasajero A</option><option value="passenger-b">Pasajero B</option></select>
+<small>Perfiles y reservas de prueba en este navegador.</small>
+</div>
 <section id="book" aria-labelledby="tab-book" class="grid">
 <div>
 <section class="panel">
@@ -55,9 +62,9 @@
 <p class="note"><small>Tolerancia al pasar a buscarte: 5 min desde el aviso de llegada. Los pagos y avisos de esta demo son simulados.</small></p><button class="primary section" id="reserve">Reservar en demo</button><p role="status" class="status" id="checkoutStatus"></p></section>
 </aside></section>
 <section id="trips" aria-labelledby="tab-trips" class="grid" hidden><section class="panel"><h2>Mis reservas</h2><div id="customerList"></div></section><aside class="panel"><h2>Mis avisos</h2><div id="notifications" aria-live="polite"></div></aside></section>
-<section id="driver" aria-labelledby="tab-driver" class="grid" hidden><section class="panel"><h2>Agenda y reservas</h2><div id="driverDate"></div><div class="timeline" id="timeline"></div><div id="agendaBlocks"></div><div class="section" id="driverList"></div></section>
+<section id="driver" aria-labelledby="tab-driver" class="grid" hidden><section class="panel"><h2>Agenda y reservas</h2><div id="driverDate"></div><div class="timeline" id="timeline"></div><div id="agendaBlocks"></div><div class="section" id="driverList"></div><p id="driverStatus" role="status" class="status"></p></section>
 <aside class="panel"><h2>Configuración de seña</h2><label>Anticipo requerido<select id="setting"><option value="25">25%</option><option value="50">50%</option><option value="100">100% por adelantado</option></select></label><label class="section">Alias de transferencia de ejemplo<input id="alias" maxlength="60" placeholder="dialisto.demo"></label><button class="primary section" id="settingsSave">Guardar configuración</button><p class="status" id="settingsStatus" role="status"></p></aside></section>
-<footer>by Maximus Digital · Demo V04<br>Versión creada el <time datetime="2026-11-30T20:42-03:00">30/11/2026 · 20:42</time> (Argentina, UTC−3)</footer>
+<footer>by Maximus Digital · Demo V05<br>Versión creada el <time datetime="2026-11-30T21:05-03:00">30/11/2026 · 21:05</time> (Argentina, UTC−3)</footer>
 </main>
 <dialog id="checkout"><h2>Simular reserva</h2><p class="muted" id="checkoutIntro"></p>
 <ul id="checkoutDates"></ul>
@@ -85,10 +92,46 @@ const dateFmt = new Intl.DateTimeFormat('es-AR',{weekday:'short',day:'numeric',m
 const todayParts = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date())
 const today = Object.fromEntries(todayParts.map(({type,value}) => [type,value]))
 const dates = Array.from({length:7}, (_, n) => new Date(Date.UTC(Number(today.year),Number(today.month)-1,Number(today.day)+n+1)))
-let saved = {}
-try { saved = JSON.parse(localStorage.getItem('dialisto-v01')) || {} } catch {}
-const state = {day:0,time:600,round:false,repeat:{},period:0,bookings:saved.bookings || [],alerts:saved.alerts || [],deposit:saved.deposit || 50,alias:saved.alias || '',places:{origin:saved.places?.origin || [],destination:saved.places?.destination || []},cancelId:null}
-const store = () => { try { localStorage.setItem('dialisto-v01',JSON.stringify({bookings:state.bookings,alerts:state.alerts,deposit:state.deposit,alias:state.alias,places:state.places})); return true } catch { return false } }
+const agendaKey='dialisto-v01'
+function readAgenda(){
+  return JSON.parse(localStorage.getItem(agendaKey)) || {}
+}
+let saved={}
+let passenger='passenger-a'
+try {saved=readAgenda()} catch {}
+try {
+  if(sessionStorage.getItem('dialisto-demo-passenger')==='passenger-b')passenger='passenger-b'
+} catch {}
+const state = {day:0,time:600,round:false,repeat:{},period:0,passenger,view:'book',cancelId:null}
+function applyAgenda(data){
+  Object.assign(state,{
+    bookings:data.bookings || [],
+    alerts:data.alerts || [],
+    deposit:data.deposit || 50,
+    alias:data.alias || '',
+    placesByPassenger:data.placesByPassenger || {'passenger-a':data.places || {origin:[],destination:[]}}
+  })
+}
+applyAgenda(saved)
+function changeAgenda(update){
+  if(!navigator.locks?.request)return Promise.resolve('unavailable')
+  return navigator.locks.request(agendaKey,()=>{
+    applyAgenda(readAgenda())
+    const status=update()
+    if(status)return status
+    const {bookings,alerts,deposit,alias,placesByPassenger}=state
+    localStorage.setItem(agendaKey,JSON.stringify({bookings,alerts,deposit,alias,placesByPassenger}))
+    return 'saved'
+  }).catch(()=>{
+    try {applyAgenda(readAgenda())} catch {}
+    return 'unavailable'
+  })
+}
+const saveError='No se pudo guardar. Abrí la demo en un navegador compatible con el bloqueo entre pestañas.'
+const passengerFor=item=>item.passenger || 'passenger-a'
+function passengerPlaces(){
+  return state.placesByPassenger[state.passenger] || {origin:[],destination:[]}
+}
 const dateId = index => dates[index].toISOString().slice(0,10)
 const option = (value,label) => new Option(label,value)
 $('setting').value = state.deposit
@@ -124,15 +167,15 @@ function renderSaved(field){
   const input=$(field)
   const list=$(field+'Saved')
   const value=keyFor(input.value)
-  const exists=state.places[field].some(label=>keyFor(label)===value)
+  const exists=passengerPlaces()[field].some(label=>keyFor(label)===value)
   const action=$(field+'Save')
   action.disabled=!value
   const type=field==='origin'?'origen':'destino'
   action.textContent=exists?'Quitar '+type+' guardado':'Guardar '+type
   action.setAttribute('aria-pressed',exists)
   list.replaceChildren(option('',field==='origin'?'Orígenes guardados':'Destinos guardados'),
-    ...state.places[field].map(label=>option(label,label)))
-  list.hidden=!state.places[field].length
+    ...passengerPlaces()[field].map(label=>option(label,label)))
+  list.hidden=!passengerPlaces()[field].length
 }
 function invalidateAddress(field){
   routeRequest?.abort()
@@ -160,16 +203,21 @@ for(const field of addressFields){
     addressStatus('Confirmá las direcciones elegidas con Calcular recorrido.')
     render()
   }
-  $(field+'Save').onclick=()=>{
+  $(field+'Save').onclick=async()=>{
     const input=$(field).value.trim()
-    const current=state.places[field]
-    const found=current.some(label=>keyFor(label)===keyFor(input))
     if(!input)return
-    if(!found && current.length>=20){addressStatus('Podés guardar hasta 20 direcciones de cada tipo. Quitá una para agregar otra.',true);return}
-    state.places[field]=found?current.filter(label=>keyFor(label)!==keyFor(input)):[input,...current]
-    const ok=store()
-    if(!ok)state.places[field]=current
-    addressStatus(ok?(found?'Dirección quitada de esta lista.':'Dirección guardada en este navegador.'):'Este navegador no pudo guardar la dirección.',!ok)
+    let removed=false
+    const passenger=state.passenger
+    const outcome=await changeAgenda(()=>{
+      const places=state.placesByPassenger[passenger] || {origin:[],destination:[]}
+      const current=places[field]
+      removed=current.some(label=>keyFor(label)===keyFor(input))
+      if(!removed && current.length>=20)return 'full'
+      state.placesByPassenger[passenger]=places
+      places[field]=removed?current.filter(label=>keyFor(label)!==keyFor(input)):[input,...current]
+    })
+    const messages={saved:removed?'Dirección quitada de esta lista.':'Dirección guardada en este navegador.',full:'Podés guardar hasta 20 direcciones de cada tipo. Quitá una para agregar otra.'}
+    addressStatus(messages[outcome] || saveError,outcome!=='saved')
     renderSaved(field)
   }
   renderSaved(field)
@@ -423,12 +471,26 @@ function drawMap(j){
 
 }
 function tab(active){
+  state.view=active
+  $('demoPassenger').disabled=active==='driver'
   const titles={book:['Reservá tu viaje.','Elegí el trayecto y encontrá un horario que contemple todo tu viaje.'],trips:['Mis viajes.','Consultá reservas, confirmaciones y avisos de llegada.'],driver:['Agenda del chofer.','Administrá los viajes, la seña y los avisos al pasajero.']}
   for(const id of Object.keys(titles)){ $(id).hidden=id!==active;$('tab-'+id).setAttribute('aria-pressed',id===active)}
   $('heading').textContent=titles[active][0];$('subtitle').textContent=titles[active][1]
   if(active==='book')render();else renderBookings()
 }
-function emit(booking,msg){state.alerts.unshift({date:booking.date,time:booking.time,msg});store()}
+function emit(booking,msg){
+  state.alerts.unshift({date:booking.date,time:booking.time,passenger:passengerFor(booking),msg})
+}
+async function updateBooking(id,expected,next,message){
+  const outcome=await changeAgenda(()=>{
+    const booking=state.bookings.find(item=>item.id===id)
+    if(!booking || !expected.includes(booking.status))return 'changed'
+    booking.status=next
+    emit(booking,message)
+  })
+  renderBookings()
+  $('driverStatus').textContent=outcome==='saved'?'Cambio guardado.':outcome==='changed'?'La reserva cambió en otra pestaña. Revisá su estado.':saveError
+}
 function renderBookings(){
   const daySelect=document.createElement('select');daySelect.setAttribute('aria-label','Fecha de la agenda')
   dates.forEach((d,i)=>daySelect.add(option(i,dateFmt.format(d))))
@@ -441,7 +503,7 @@ function renderBookings(){
     if(b.id)block.className='selected'
     textNode('div',clock(b.time)+'–'+clock(b.end)+' · '+(b.label || placeLabel(b.from)+' → '+placeLabel(b.to)),$('agendaBlocks'),'block')
   }
-  for(const [id,list,driver] of [['customerList',state.bookings,false],['driverList',state.bookings.filter(b=>b.date===dateId(state.day)),true]]){
+  for(const [id,list,driver] of [['customerList',state.bookings.filter(b=>passengerFor(b)===state.passenger),false],['driverList',state.bookings.filter(b=>b.date===dateId(state.day)),true]]){
     const target=$(id);target.replaceChildren()
     if(!list.length)textNode('p','Todavía no hay reservas para mostrar.',target,'muted')
     for(const b of list){
@@ -449,17 +511,40 @@ function renderBookings(){
       textNode('h3',placeLabel(b.from)+' → '+placeLabel(b.to),row)
       textNode('p',dateFmt.format(new Date(b.date+'T00:00Z'))+' · '+clock(b.time)+' · '+b.status,row)
       textNode('small',(b.round?'Ida y vuelta':'Solo ida')+(b.wait?' · '+b.wait+' min de espera':'')+' · '+fmtMoney(b.price),row)
-      if(!driver || b.status==='Cancelado')continue
+      if(!driver)continue
+      textNode('p',passengerFor(b)==='passenger-b'?'Pasajero B':'Pasajero A',row,'muted')
+      if(b.status==='Cancelado')continue
       const actions=textNode('div','',row,'actions')
-      if(b.status==='En revisión')actions.append(makeButton('Validar seña simulada','secondary',()=>{b.status='Confirmado';emit(b,'Tu seña fue validada. Viaje confirmado.');renderBookings()}))
-      if(b.status==='Confirmado')actions.append(makeButton('Estoy afuera','secondary',()=>{b.status='Chofer en origen';emit(b,'Estoy en el punto de retiro. Tenés 5 minutos de tolerancia desde este aviso.');renderBookings()}))
+      if(b.status==='En revisión')actions.append(makeButton('Validar seña simulada','secondary',()=>updateBooking(b.id,['En revisión'],'Confirmado','Tu seña fue validada. Viaje confirmado.')))
+      if(b.status==='Confirmado')actions.append(makeButton('Estoy afuera','secondary',()=>updateBooking(b.id,['Confirmado'],'Chofer en origen','Estoy en el punto de retiro. Tenés 5 minutos de tolerancia desde este aviso.')))
       actions.append(makeButton('Cancelar','secondary danger',()=>{state.cancelId=b.id;$('reason').selectedIndex=0;$('message').value=$('reason').value;$('cancel').showModal()}))
     }
   }
   const notices=$('notifications');notices.replaceChildren()
-  if(!state.alerts.length)textNode('p','Los avisos de tus viajes aparecerán aquí.',notices,'muted')
-  for(const a of state.alerts){const line=textNode('div','',notices,'booking');textNode('small',dateFmt.format(new Date(a.date+'T00:00Z'))+' · '+clock(a.time),line);textNode('p',a.msg,line)}
+  const alerts=state.alerts.filter(a=>passengerFor(a)===state.passenger)
+  if(!alerts.length)textNode('p','Los avisos de tus viajes aparecerán aquí.',notices,'muted')
+  for(const a of alerts){const line=textNode('div','',notices,'booking');textNode('small',dateFmt.format(new Date(a.date+'T00:00Z'))+' · '+clock(a.time),line);textNode('p',a.msg,line)}
 }
+$('demoPassenger').value=state.passenger
+$('demoPassenger').onchange=()=>{
+  state.passenger=$('demoPassenger').value
+  try {sessionStorage.setItem('dialisto-demo-passenger',state.passenger)} catch {}
+  state.repeat={}
+  for(const field of addressFields){
+    $(field).value=''
+    invalidateAddress(field)
+  }
+  $('manualKm').value=''
+  $('manualTime').value=''
+  if(state.view==='trips')renderBookings()
+}
+window.addEventListener('storage',event=>{
+  if(event.key!==agendaKey && event.key!==null)return
+  if($('checkout').open)return
+  try {applyAgenda(readAgenda())} catch {return}
+  for(const field of addressFields)renderSaved(field)
+  if(state.view==='book')render();else renderBookings()
+})
 for(const id of ['book','trips','driver'])$('tab-'+id).onclick=()=>tab(id)
 $('wait').onchange=render
 $('period').onchange=()=>{state.period=Number($('period').value);render()}
@@ -474,10 +559,13 @@ function changeTripType(round){
 }
 $('one').onclick=()=>changeTripType(false)
 $('round').onclick=()=>changeTripType(true)
+let checkoutDraft
 $('reserve').onclick=()=>{
+  if($('confirmCheckout').disabled)return
   const {j,total,deposit}=quote()
   const selection=selected()
   if(!selection.every(([day,time])=>available(day,time,j)))return
+  checkoutDraft={j,selection,per:quote().per,depositPercent:state.deposit,alias:state.alias,passenger:state.passenger,round:state.round}
   $('checkoutIntro').textContent=placeLabel(j.from)+' → '+placeLabel(j.to)
   $('checkoutDates').replaceChildren()
   for(const [day,time] of selection){
@@ -491,24 +579,53 @@ $('reserve').onclick=()=>{
 }
 $('pay').onchange=()=>{$('transfer').hidden=$('pay').value!=='transfer';$('confirmCheckout').textContent=$('transfer').hidden?'Simular confirmación':'Enviar a revisión'}
 $('closeCheckout').onclick=()=>$('checkout').close()
-$('confirmCheckout').onclick=()=>{
-  const {j,per}=quote(), selection=selected()
-  if(!selection.every(([day,time])=>available(day,time,j))){$('checkout').close();render();return}
+$('checkout').addEventListener('close',()=>{
+  if(!checkoutDraft || $('confirmCheckout').disabled)return
+  checkoutDraft=null
+  try {applyAgenda(readAgenda())} catch {}
+  render()
+})
+$('confirmCheckout').onclick=async()=>{
+  const button=$('confirmCheckout')
+  if(button.disabled || !checkoutDraft)return
+  const {j,per,selection,depositPercent,alias,passenger,round}=checkoutDraft
   const transfer=$('pay').value==='transfer'
-  for(const [day,time] of selection){
-    const b={id:crypto.randomUUID?.() || Date.now()+'-'+day,date:dateId(day),time,end:time+estimate(j,time).occupied,from:j.from,to:j.to,finish:j.finish,wait:j.wait,round:state.round,price:per,status:transfer?'En revisión':'Confirmado'}
-    state.bookings.push(b);emit(b,transfer?'La seña simulada está en revisión.':'Tu viaje quedó confirmado en la demo.')
+  button.disabled=true
+  const outcome=await changeAgenda(()=>{
+    if(state.deposit!==depositPercent || (transfer && state.alias!==alias))return 'price'
+    if(!selection.every(([day,time])=>available(day,time,j)))return 'conflict'
+    for(const [day,time] of selection){
+      const b={id:crypto.randomUUID(),passenger,date:dateId(day),time,end:time+estimate(j,time).occupied,from:j.from,to:j.to,finish:j.finish,wait:j.wait,round,price:per,status:transfer?'En revisión':'Confirmado'}
+      state.bookings.push(b)
+      emit(b,transfer?'La seña simulada está en revisión.':'Tu viaje quedó confirmado en la demo.')
+    }
+  })
+  button.disabled=false
+  checkoutDraft=null
+  $('checkout').close()
+  if(outcome==='saved'){
+    state.repeat={}
+    $('repeat').open=false
+    tab('trips')
+    return
   }
-  state.repeat={};$('repeat').open=false;$('checkout').close();tab('trips')
+  render()
+  const issues={price:'Cambió la configuración de seña. Volvé a revisar los datos antes de confirmar.',conflict:'Otro pasajero ocupó uno de los horarios. Revisá los horarios disponibles y volvé a confirmar.'}
+  $('checkoutStatus').textContent=issues[outcome] || saveError
 }
 $('reason').onchange=()=>$('message').value=$('reason').value
 $('closeCancel').onclick=()=>$('cancel').close()
 $('confirmCancel').onclick=()=>{
-  const b=state.bookings.find(item=>item.id===state.cancelId)
-  if(b && b.status!=='Cancelado'){b.status='Cancelado';emit(b,($('message').value.trim() || $('reason').value)+' Tu viaje fue cancelado en la demo.')}
-  $('cancel').close();renderBookings()
+  const message=($('message').value.trim() || $('reason').value)+' Tu viaje fue cancelado en la demo.'
+  $('cancel').close()
+  return updateBooking(state.cancelId,['En revisión','Confirmado','Chofer en origen'],'Cancelado',message)
 }
-$('settingsSave').onclick=()=>{state.deposit=Number($('setting').value);state.alias=$('alias').value.trim();store();$('settingsStatus').textContent='Configuración guardada en este navegador.'}
+$('settingsSave').onclick=async()=>{
+  const deposit=Number($('setting').value)
+  const alias=$('alias').value.trim()
+  const outcome=await changeAgenda(()=>{state.deposit=deposit;state.alias=alias})
+  $('settingsStatus').textContent=outcome==='saved'?'Configuración guardada en este navegador.':saveError
+}
 window.addEventListener('resize',()=>drawMap(trip()))
 render()
 </script>
