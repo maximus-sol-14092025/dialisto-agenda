@@ -61,15 +61,22 @@
 <section class="panel"><h2>Resumen y seña</h2><div class="line"><span>Viajes</span><strong id="count"></strong></div><div class="line"><span>Espera en destino</span><strong id="waitPrice"></strong></div><div class="line total"><span>Total estimado</span><strong id="total"></strong></div><div class="line"><span id="depositLabel">Seña</span><strong id="deposit"></strong></div><div class="line"><span>Saldo</span><strong id="balance"></strong></div>
 <p class="note"><small>Tolerancia al pasar a buscarte: 5 min desde el aviso de llegada. Los pagos y avisos de esta demo son simulados.</small></p><button class="primary section" id="reserve">Reservar en demo</button><p role="status" class="status" id="checkoutStatus"></p></section>
 </aside></section>
-<section id="trips" aria-labelledby="tab-trips" class="grid" hidden><section class="panel"><h2>Mis reservas</h2><div id="customerList"></div></section><aside class="panel"><h2>Mis avisos</h2><div id="notifications" aria-live="polite"></div></aside></section>
+<section id="trips" aria-labelledby="tab-trips" class="grid" hidden><section class="panel"><h2>Mis reservas</h2>
+<label class="section">Mostrar<select id="tripFilter"><option value="upcoming">Próximos y en curso</option><option value="history">Historial</option><option value="all">Todos</option></select></label>
+<p id="customerStatus" role="status" class="status"></p>
+<div id="customerList"></div></section><aside class="panel"><h2>Mis avisos</h2><div id="notifications" aria-live="polite"></div></aside></section>
 <section id="driver" aria-labelledby="tab-driver" class="grid" hidden><section class="panel"><h2>Agenda y reservas</h2><div id="driverDate"></div><div class="timeline" id="timeline"></div><div id="agendaBlocks"></div><div class="section" id="driverList"></div><p id="driverStatus" role="status" class="status"></p></section>
 <aside class="panel"><h2>Configuración de seña</h2><label>Anticipo requerido<select id="setting"><option value="25">25%</option><option value="50">50%</option><option value="100">100% por adelantado</option></select></label><label class="section">Alias de transferencia de ejemplo<input id="alias" maxlength="60" placeholder="dialisto.demo"></label><button class="primary section" id="settingsSave">Guardar configuración</button><p class="status" id="settingsStatus" role="status"></p></aside></section>
-<footer>by Maximus Digital · Demo V07<br>Versión creada el <time datetime="2026-12-01T13:27-03:00">01/12/2026 · 13:27</time> (Argentina, UTC−3)</footer>
+<footer>by Maximus Digital · Demo V08<br>Versión creada el <time datetime="2026-12-01T14:27-03:00">01/12/2026 · 14:27</time> (Argentina, UTC−3)</footer>
 </main>
 <dialog id="checkout"><h2>Simular reserva</h2><p class="muted" id="checkoutIntro"></p>
 <ul id="checkoutDates"></ul>
 <p class="status"><strong id="holdTimer" role="timer"></strong></p>
 <p class="note" id="checkoutAmounts"></p><label class="section">Forma de seña<select id="pay"><option value="online">Pago en línea simulado</option><option value="transfer">Transferencia simulada</option></select></label><div id="transfer" class="note" hidden><p>Alias de ejemplo <strong id="transferAlias"></strong></p><label>Comprobante ficticio (opcional)<input type="file" id="proof" accept="image/*,application/pdf"></label><small>Usá solo un archivo ficticio. La demo registra si elegiste un archivo y no guarda ni sube su contenido. El chofer de prueba tiene hasta 10 minutos para revisar.</small></div><div class="actions section"><button class="secondary" id="closeCheckout">Volver</button><button class="secondary" id="confirmCheckout">Simular confirmación</button></div></dialog>
+<dialog id="passengerCancel"><h2>Cancelar mi reserva</h2>
+<p id="passengerCancelIntro" class="muted"></p>
+<p class="note">El horario volverá a estar disponible. Esta reserva y sus pagos son simulados.</p>
+<div class="actions section"><button class="secondary" id="keepTrip">Conservar reserva</button><button class="secondary danger" id="cancelMyTrip">Sí, cancelar</button></div></dialog>
 <dialog id="cancel"><h2>Cancelar viaje</h2><label class="section">Motivo<select id="reason"><option>Tuve un inconveniente con el vehículo.</option><option>Tuve un imprevisto personal.</option><option>Hubo un incidente en el tránsito.</option></select></label><label class="section">Mensaje para el pasajero<textarea id="message" maxlength="360" rows="3"></textarea></label><div class="actions section"><button class="secondary" id="closeCancel">Volver</button><button class="secondary danger" id="confirmCancel">Cancelar y generar aviso</button></div></dialog>
 <script>
 'use strict'
@@ -497,25 +504,57 @@ function tab(active){
   if(active==='book')render();else renderBookings()
 }
 function emit(booking,msg){
-  state.alerts.unshift({date:booking.date,time:booking.time,passenger:passengerFor(booking),msg})
+  state.alerts.unshift({date:booking.date,time:booking.time,passenger:passengerFor(booking),at:Date.now(),msg})
 }
-async function updateBooking(id,expected,next,message){
+function canPassengerCancel(booking){
+  return ['En revisión','Confirmado'].includes(bookingStatus(booking)) &&
+    Date.parse(booking.date+'T'+clock(booking.time)+':00-03:00')>Date.now()
+}
+async function updateBooking(id,expected,next,message,owner){
   const outcome=await changeAgenda(()=>{
     const booking=state.bookings.find(item=>item.id===id)
-    if(!booking)return 'changed'
+    if(!booking || (owner && (passengerFor(booking)!==owner || !canPassengerCancel(booking))))return 'changed'
     const status=bookingStatus(booking)
     if(status==='Revisión vencida')return 'expired'
     if(!expected.includes(status))return 'changed'
     booking.status=next
+    booking.events=[...(booking.events||[]),{status:next,at:Date.now()}]
     emit(booking,message)
   })
   renderBookings()
   const messages={saved:'Cambio guardado.',changed:'La reserva cambió en otra pestaña. Revisá su estado.',expired:'Venció el plazo de revisión. El turno ya está libre.'}
-  $('driverStatus').textContent=messages[outcome] || saveError
+  $(owner?'customerStatus':'driverStatus').textContent=messages[outcome] || saveError
 }
 const reviewFormat=new Intl.DateTimeFormat('es-AR',{
   timeZone:'America/Argentina/Buenos_Aires', day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
 })
+function upcomingTrip(booking){
+  return !['Cancelado','Completado','Seña rechazada','Revisión vencida'].includes(bookingStatus(booking)) &&
+    (['En viaje','Chofer en origen'].includes(bookingStatus(booking)) ||
+      Date.parse(booking.date+'T'+clock(booking.end)+':00-03:00')>Date.now())
+}
+function passengerTrips(){
+  const filter=$('tripFilter').value
+  const direction=filter==='history'?-1:1
+  return state.bookings.filter(booking=>passengerFor(booking)===state.passenger &&
+    (filter==='all' || upcomingTrip(booking)===(filter!=='history')))
+    .sort((a,b)=>direction*(a.date.localeCompare(b.date) || a.time-b.time))
+}
+let passengerCancellation
+function requestPassengerCancellation(booking){
+  passengerCancellation={id:booking.id,owner:state.passenger}
+  $('passengerCancelIntro').textContent=dateFmt.format(new Date(booking.date+'T00:00Z'))+' · '+clock(booking.time)+' · '+placeLabel(booking.from)+' → '+placeLabel(booking.to)
+  $('passengerCancel').showModal()
+}
+$('tripFilter').onchange=renderBookings
+$('keepTrip').onclick=()=>$('passengerCancel').close()
+$('cancelMyTrip').onclick=async()=>{
+  if(!passengerCancellation)return
+  const {id,owner}=passengerCancellation
+  passengerCancellation=null
+  $('passengerCancel').close()
+  await updateBooking(id,['En revisión','Confirmado'],'Cancelado','Cancelaste tu reserva. El horario volvió a estar disponible.',owner)
+}
 function renderBookings(){
   const daySelect=document.createElement('select');daySelect.setAttribute('aria-label','Fecha de la agenda')
   dates.forEach((d,i)=>daySelect.add(option(i,dateFmt.format(d))))
@@ -528,7 +567,7 @@ function renderBookings(){
     if(b.id)block.className='selected'
     textNode('div',clock(b.time)+'–'+clock(b.end)+' · '+(b.label || placeLabel(b.from)+' → '+placeLabel(b.to)),$('agendaBlocks'),'block')
   }
-  for(const [id,list,driver] of [['customerList',state.bookings.filter(b=>passengerFor(b)===state.passenger),false],['driverList',state.bookings.filter(b=>b.date===dateId(state.day)),true]]){
+  for(const [id,list,driver] of [['customerList',passengerTrips(),false],['driverList',state.bookings.filter(b=>b.date===dateId(state.day)),true]]){
     const target=$(id);target.replaceChildren()
     if(!list.length)textNode('p','Todavía no hay reservas para mostrar.',target,'muted')
     for(const b of list){
@@ -545,9 +584,18 @@ function renderBookings(){
         if(driver)textNode('p',b.proofSelected?'Archivo ficticio seleccionado':'Sin archivo ficticio',row,'muted')
       }
       if(status==='Revisión vencida')textNode('p','Se liberó el turno. Podés generar otra reserva.',row,'muted')
-      if(!driver)continue
+      if(b.events?.length){
+        const history=textNode('details','',row,'section')
+        textNode('summary','Movimientos de la reserva',history)
+        const events=textNode('ul','',history)
+        for(const entry of b.events)textNode('li',reviewFormat.format(entry.at)+' · '+entry.status,events)
+      }
+      if(!driver){
+        if(canPassengerCancel(b))row.append(makeButton('Cancelar mi reserva','secondary danger',()=>requestPassengerCancellation(b)))
+        continue
+      }
       textNode('p',passengerFor(b)==='passenger-b'?'Pasajero B':'Pasajero A',row,'muted')
-      if(!occupiesSlot(b))continue
+      if(!occupiesSlot(b) || status==='Completado')continue
       const actions=textNode('div','',row,'actions')
       if(status==='En revisión'){
         actions.append(
@@ -556,17 +604,28 @@ function renderBookings(){
         )
       }
       if(b.status==='Confirmado')actions.append(makeButton('Estoy afuera','secondary',()=>updateBooking(b.id,['Confirmado'],'Chofer en origen','Estoy en el punto de retiro. Tenés 5 minutos de tolerancia desde este aviso.')))
-      actions.append(makeButton('Cancelar','secondary danger',()=>{state.cancelId=b.id;$('reason').selectedIndex=0;$('message').value=$('reason').value;$('cancel').showModal()}))
+      if(status==='Chofer en origen')actions.append(makeButton('Iniciar viaje','secondary',()=>updateBooking(b.id,['Chofer en origen'],'En viaje','El chofer inició el viaje.')))
+      if(status==='En viaje'){
+        actions.append(makeButton('Finalizar viaje','secondary',()=>updateBooking(b.id,['En viaje'],'Completado','El chofer marcó el viaje como completado.')))
+      }else{
+        actions.append(makeButton('Cancelar','secondary danger',()=>{state.cancelId=b.id;$('reason').selectedIndex=0;$('message').value=$('reason').value;$('cancel').showModal()}))
+      }
     }
   }
   const notices=$('notifications');notices.replaceChildren()
   const alerts=state.alerts.filter(a=>passengerFor(a)===state.passenger)
   if(!alerts.length)textNode('p','Los avisos de tus viajes aparecerán aquí.',notices,'muted')
-  for(const a of alerts){const line=textNode('div','',notices,'booking');textNode('small',dateFmt.format(new Date(a.date+'T00:00Z'))+' · '+clock(a.time),line);textNode('p',a.msg,line)}
+  for(const a of alerts){
+    const line=textNode('div','',notices,'booking')
+    if(a.at)textNode('small','Aviso · '+reviewFormat.format(a.at),line)
+    textNode('p',a.msg,line)
+    textNode('small','Viaje · '+dateFmt.format(new Date(a.date+'T00:00Z'))+' · '+clock(a.time),line)
+  }
 }
 $('demoPassenger').value=state.passenger
 $('demoPassenger').onchange=()=>{
   state.passenger=$('demoPassenger').value
+  $('customerStatus').textContent=''
   try {sessionStorage.setItem('dialisto-demo-passenger',state.passenger)} catch {}
   state.repeat={}
   for(const field of addressFields){
@@ -714,7 +773,8 @@ $('confirmCheckout').onclick=async()=>{
         id:crypto.randomUUID(),passenger,date:dateId(day),time,end:time+estimate(j,time).occupied,
         from:j.from,to:j.to,finish:j.finish,wait:j.wait,round,price:per,
         deposit:depositThrough(index+1)-depositThrough(index),
-        status:transfer?'En revisión':'Confirmado'
+        status:transfer?'En revisión':'Confirmado',
+        events:[{status:transfer?'En revisión':'Confirmado',at:submittedAt}]
       }
       if(transfer){
         b.reviewUntil=submittedAt+reviewDuration
@@ -731,6 +791,8 @@ $('confirmCheckout').onclick=async()=>{
   if(outcome==='saved'){
     state.repeat={}
     $('repeat').open=false
+    $('tripFilter').value='upcoming'
+    $('customerStatus').textContent=''
     tab('trips')
     return
   }
