@@ -64,10 +64,11 @@
 <section id="trips" aria-labelledby="tab-trips" class="grid" hidden><section class="panel"><h2>Mis reservas</h2><div id="customerList"></div></section><aside class="panel"><h2>Mis avisos</h2><div id="notifications" aria-live="polite"></div></aside></section>
 <section id="driver" aria-labelledby="tab-driver" class="grid" hidden><section class="panel"><h2>Agenda y reservas</h2><div id="driverDate"></div><div class="timeline" id="timeline"></div><div id="agendaBlocks"></div><div class="section" id="driverList"></div><p id="driverStatus" role="status" class="status"></p></section>
 <aside class="panel"><h2>Configuración de seña</h2><label>Anticipo requerido<select id="setting"><option value="25">25%</option><option value="50">50%</option><option value="100">100% por adelantado</option></select></label><label class="section">Alias de transferencia de ejemplo<input id="alias" maxlength="60" placeholder="dialisto.demo"></label><button class="primary section" id="settingsSave">Guardar configuración</button><p class="status" id="settingsStatus" role="status"></p></aside></section>
-<footer>by Maximus Digital · Demo V05<br>Versión creada el <time datetime="2026-11-30T21:05-03:00">30/11/2026 · 21:05</time> (Argentina, UTC−3)</footer>
+<footer>by Maximus Digital · Demo V06<br>Versión creada el <time datetime="2026-12-01T12:00-03:00">01/12/2026 · 12:00</time> (Argentina, UTC−3)</footer>
 </main>
 <dialog id="checkout"><h2>Simular reserva</h2><p class="muted" id="checkoutIntro"></p>
 <ul id="checkoutDates"></ul>
+<p class="status"><strong id="holdTimer" role="timer"></strong></p>
 <p class="note" id="checkoutAmounts"></p><label class="section">Forma de seña<select id="pay"><option value="online">Pago en línea simulado</option><option value="transfer">Transferencia simulada</option></select></label><div id="transfer" class="note" hidden><p>Alias de ejemplo <strong id="transferAlias"></strong></p><label>Comprobante ficticio (opcional)<input type="file" id="proof" accept="image/*,application/pdf"></label><small>El archivo queda en tu dispositivo. Se simula su revisión.</small></div><div class="actions section"><button class="secondary" id="closeCheckout">Volver</button><button class="secondary" id="confirmCheckout">Simular confirmación</button></div></dialog>
 <dialog id="cancel"><h2>Cancelar viaje</h2><label class="section">Motivo<select id="reason"><option>Tuve un inconveniente con el vehículo.</option><option>Tuve un imprevisto personal.</option><option>Hubo un incidente en el tránsito.</option></select></label><label class="section">Mensaje para el pasajero<textarea id="message" maxlength="360" rows="3"></textarea></label><div class="actions section"><button class="secondary" id="closeCancel">Volver</button><button class="secondary danger" id="confirmCancel">Cancelar y generar aviso</button></div></dialog>
 <script>
@@ -93,6 +94,7 @@ const todayParts = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/
 const today = Object.fromEntries(todayParts.map(({type,value}) => [type,value]))
 const dates = Array.from({length:7}, (_, n) => new Date(Date.UTC(Number(today.year),Number(today.month)-1,Number(today.day)+n+1)))
 const agendaKey='dialisto-v01'
+const holdDuration=3*60*1000
 function readAgenda(){
   return JSON.parse(localStorage.getItem(agendaKey)) || {}
 }
@@ -107,6 +109,7 @@ function applyAgenda(data){
   Object.assign(state,{
     bookings:data.bookings || [],
     alerts:data.alerts || [],
+    holds:(data.holds || []).filter(hold=>hold.expiresAt>Date.now()),
     deposit:data.deposit || 50,
     alias:data.alias || '',
     placesByPassenger:data.placesByPassenger || {'passenger-a':data.places || {origin:[],destination:[]}}
@@ -119,8 +122,8 @@ function changeAgenda(update){
     applyAgenda(readAgenda())
     const status=update()
     if(status)return status
-    const {bookings,alerts,deposit,alias,placesByPassenger}=state
-    localStorage.setItem(agendaKey,JSON.stringify({bookings,alerts,deposit,alias,placesByPassenger}))
+    const {bookings,alerts,holds,deposit,alias,placesByPassenger}=state
+    localStorage.setItem(agendaKey,JSON.stringify({bookings,alerts,holds,deposit,alias,placesByPassenger}))
     return 'saved'
   }).catch(()=>{
     try {applyAgenda(readAgenda())} catch {}
@@ -344,17 +347,24 @@ function estimate(journey,time){
   return {low:Math.max(1,journey.nominal-4)+journey.wait,high:journey.nominal+uncertainty+journey.wait,occupied:journey.nominal+uncertainty+journey.wait+15}
 }
 const fixed = day => [{time:690,end:765,from:0,finish:3,label:'Bloque demo'}, ...((dates[day].getUTCDate()%2===0) ? [{time:990,end:1060,from:4,finish:2,label:'Bloque demo'}] : [])]
-const blocks = day => [...fixed(day),...state.bookings.filter(b => b.date===dateId(day) && b.status!=='Cancelado')].sort((a,b)=>a.time-b.time)
+function blocks(day,ignoreHold){
+  const date=dateId(day)
+  const active=state.holds.filter(hold=>hold.id!==ignoreHold && hold.expiresAt>Date.now())
+  return [...fixed(day),
+    ...state.bookings.filter(b=>b.date===date && b.status!=='Cancelado'),
+    ...active.flatMap(hold=>hold.blocks.filter(b=>b.date===date))
+  ].sort((a,b)=>a.time-b.time)
+}
 function transferTime(from,to){
   if(from===to || keyFor(placeLabel(from))===keyFor(placeLabel(to)))return 0
   const a=placePoint(from), b=placePoint(to)
   return a && b ? Math.ceil(pointDistance(a,b)*2.6+4) : 15
 }
-function available(day,time,journey){
+function available(day,time,journey,ignoreHold){
   if (!journey.valid || !periods.includes(time)) return false
   const until = time + estimate(journey,time).occupied
   if (until > end) return false
-  return blocks(day).every(b => time >= b.end + transferTime(b.finish,journey.from) || until + transferTime(journey.finish,b.from) <= b.time)
+  return blocks(day,ignoreHold).every(b => time >= b.end + transferTime(b.finish,journey.from) || until + transferTime(journey.finish,b.from) <= b.time)
 }
 function selected(){return [[state.day,state.time], ...Object.entries(state.repeat).filter(([key])=>Number(key)!==state.day).map(([key,time])=>[Number(key),time])].sort((a,b)=>a[0]-b[0])}
 function quote(){ const j=trip(); const per=j.valid?Math.ceil((3500+j.km*690+j.wait*130)/100)*100:0; const count=selected().length; return {per,count,total:per*count,deposit:Math.ceil(per*count*state.deposit/100),j}; }
@@ -560,12 +570,66 @@ function changeTripType(round){
 $('one').onclick=()=>changeTripType(false)
 $('round').onclick=()=>changeTripType(true)
 let checkoutDraft
-$('reserve').onclick=()=>{
-  if($('confirmCheckout').disabled)return
-  const {j,total,deposit}=quote()
+let openingCheckout=false
+const holdConflict='Ese horario ya está reservado o retenido en otra pestaña. Elegí otro horario.'
+function refreshAvailability(){
+  if(state.view==='book')render()
+  if(state.view==='driver')renderBookings()
+}
+function removeHold(id){
+  state.holds=state.holds.filter(hold=>hold.id!==id)
+}
+function showTimer(){
+  if(!checkoutDraft || !$('checkout').open)return
+  const seconds=Math.max(0,Math.ceil((checkoutDraft.expiresAt-Date.now())/1000))
+  $('holdTimer').textContent='Turno retenido · '+clock(seconds)
+  if(seconds || $('confirmCheckout').disabled)return
+  checkoutDraft=null
+  $('checkout').close()
+  render()
+  $('checkoutStatus').textContent='Venció la retención. Revisá los horarios disponibles para volver a reservar.'
+}
+setInterval(()=>{
+  const active=state.holds.filter(hold=>hold.expiresAt>Date.now())
+  if(active.length!==state.holds.length){
+    state.holds=active
+    if(!$('checkout').open && !openingCheckout)refreshAvailability()
+  }
+  showTimer()
+},1000)
+$('reserve').onclick=async()=>{
+  if(openingCheckout || $('confirmCheckout').disabled || $('checkout').open)return
+  const {j,per,total,deposit}=quote()
   const selection=selected()
   if(!selection.every(([day,time])=>available(day,time,j)))return
-  checkoutDraft={j,selection,per:quote().per,depositPercent:state.deposit,alias:state.alias,passenger:state.passenger,round:state.round}
+  const draft={id:crypto.randomUUID(), j,selection,per,passenger:state.passenger,round:state.round}
+  openingCheckout=true
+  $('reserve').disabled=true
+  const outcome=await changeAgenda(()=>{
+    if(state.view!=='book' || state.passenger!==draft.passenger)return 'changed'
+    if(!selection.every(([day,time])=>available(day,time,j)))return 'conflict'
+    const latest=quote()
+    if(latest.deposit!==deposit)return 'price'
+    draft.depositPercent=state.deposit
+    draft.alias=state.alias
+    draft.expiresAt=Date.now()+holdDuration
+    state.holds.push({id:draft.id,expiresAt:draft.expiresAt,blocks:selection.map(([day,time])=>({
+      date:dateId(day),time,end:time+estimate(j,time).occupied,from:j.from,finish:j.finish,label:'Retención temporal'
+    }))})
+  })
+  openingCheckout=false
+  if(outcome!=='saved'){
+    refreshAvailability()
+    const issues={conflict:holdConflict,price:'Cambió la seña. Revisá los importes antes de continuar.',changed:'Revisá la selección antes de reservar.'}
+    $('checkoutStatus').textContent=issues[outcome] || saveError
+    return
+  }
+  if(state.view!=='book' || state.passenger!==draft.passenger){
+    await changeAgenda(()=>removeHold(draft.id))
+    refreshAvailability()
+    return
+  }
+  checkoutDraft=draft
   $('checkoutIntro').textContent=placeLabel(j.from)+' → '+placeLabel(j.to)
   $('checkoutDates').replaceChildren()
   for(const [day,time] of selection){
@@ -576,30 +640,43 @@ $('reserve').onclick=()=>{
   $('transferAlias').textContent=state.alias || 'dialisto.demo'
   $('confirmCheckout').textContent='Simular confirmación'
   $('checkout').showModal()
+  showTimer()
 }
 $('pay').onchange=()=>{$('transfer').hidden=$('pay').value!=='transfer';$('confirmCheckout').textContent=$('transfer').hidden?'Simular confirmación':'Enviar a revisión'}
-$('closeCheckout').onclick=()=>$('checkout').close()
-$('checkout').addEventListener('close',()=>{
+$('closeCheckout').onclick=()=>{
+  if(!$('confirmCheckout').disabled)$('checkout').close()
+}
+$('checkout').addEventListener('cancel',event=>{
+  if($('confirmCheckout').disabled)event.preventDefault()
+})
+$('checkout').addEventListener('close',async()=>{
   if(!checkoutDraft || $('confirmCheckout').disabled)return
+  const {id}=checkoutDraft
   checkoutDraft=null
-  try {applyAgenda(readAgenda())} catch {}
-  render()
+  openingCheckout=true
+  const outcome=await changeAgenda(()=>removeHold(id))
+  openingCheckout=false
+  refreshAvailability()
+  if(outcome!=='saved')$('checkoutStatus').textContent='La retención se libera sola cuando termine el plazo.'
 })
 $('confirmCheckout').onclick=async()=>{
   const button=$('confirmCheckout')
   if(button.disabled || !checkoutDraft)return
-  const {j,per,selection,depositPercent,alias,passenger,round}=checkoutDraft
+  const {id,j,per,selection,depositPercent,alias,passenger,round}=checkoutDraft
   const transfer=$('pay').value==='transfer'
   button.disabled=true
   const outcome=await changeAgenda(()=>{
+    if(!state.holds.some(hold=>hold.id===id && hold.expiresAt>Date.now()))return 'expired'
     if(state.deposit!==depositPercent || (transfer && state.alias!==alias))return 'price'
-    if(!selection.every(([day,time])=>available(day,time,j)))return 'conflict'
+    if(!selection.every(([day,time])=>available(day,time,j,id)))return 'conflict'
+    removeHold(id)
     for(const [day,time] of selection){
       const b={id:crypto.randomUUID(),passenger,date:dateId(day),time,end:time+estimate(j,time).occupied,from:j.from,to:j.to,finish:j.finish,wait:j.wait,round,price:per,status:transfer?'En revisión':'Confirmado'}
       state.bookings.push(b)
       emit(b,transfer?'La seña simulada está en revisión.':'Tu viaje quedó confirmado en la demo.')
     }
   })
+  if(outcome!=='saved')await changeAgenda(()=>removeHold(id))
   button.disabled=false
   checkoutDraft=null
   $('checkout').close()
@@ -610,7 +687,7 @@ $('confirmCheckout').onclick=async()=>{
     return
   }
   render()
-  const issues={price:'Cambió la configuración de seña. Volvé a revisar los datos antes de confirmar.',conflict:'Otro pasajero ocupó uno de los horarios. Revisá los horarios disponibles y volvé a confirmar.'}
+  const issues={price:'Cambió la configuración de seña. Volvé a revisar los datos antes de confirmar.',conflict:holdConflict,expired:'Venció la retención. Revisá los horarios disponibles para volver a reservar.'}
   $('checkoutStatus').textContent=issues[outcome] || saveError
 }
 $('reason').onchange=()=>$('message').value=$('reason').value
