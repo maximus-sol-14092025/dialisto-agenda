@@ -12,6 +12,9 @@
 #checkoutDates{margin:8px 0 0;padding-left:20px}
 .demo-profile{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:16px}
 .demo-profile select{width:auto;max-width:100%}
+.week-control{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:10px 0;text-align:center}
+.week-control button{padding:8px}.week-control button:disabled{opacity:.45;cursor:default}
+#seriesDates{padding-left:20px;margin:8px 0 0}#seriesDates li{margin-block:4px}
 </style>
 <header><div class="wrap"><nav aria-label="Vistas de la agenda">
 <div class="brand"><span class="mark" aria-hidden="true"></span>DíaListo</div>
@@ -45,6 +48,11 @@
 </section>
 <section class="panel">
 <h2>¿Cuándo te buscamos?</h2>
+<div class="week-control" aria-label="Semanas disponibles">
+<button type="button" id="prevWeek" class="secondary">Anterior</button>
+<span id="weekRange" aria-live="polite"></span>
+<button type="button" id="nextWeek" class="secondary">Siguiente</button>
+</div>
 <div class="days" id="dates"></div>
 <h3 class="section">Horario de retiro</h3><p class="muted"><small id="slotHint">Calculá un recorrido para ver qué horarios tienen espacio.</small></p><p id="selectedDate" class="date-caption"></p>
 <label class="section">Franja horaria<select id="period"><option value="0">Mañana · 08 a 12</option><option value="1">Tarde · 12 a 17</option><option value="2">Noche · 17 a 22</option></select></label>
@@ -53,13 +61,18 @@
 <h3>Otros horarios disponibles</h3>
 <div class="slots" id="alternativeSlots"></div>
 </div>
-<details class="section" id="repeat"><summary>Repetir durante la semana</summary><p class="muted"><small>Marcá días adicionales y ajustá el horario de cada uno.</small></p><div id="recurring" class="schedule"></div></details>
+<details class="section" id="repeat"><summary>Agregar fechas o repetir cada semana</summary>
+<p class="muted"><small>Usá los botones de semana para ver más fechas. Podés cambiar la hora de cada viaje. La demo muestra los próximos 28 días.</small></p>
+<button type="button" id="copyWeeks" class="secondary section">Repetir este día y hora en las semanas siguientes</button>
+<div id="recurring" class="schedule"></div>
+</details>
 </section>
 </div>
 <aside>
 <section class="panel schematic"><div class="map"><canvas id="map" aria-label="Esquema de recorrido"></canvas><span class="map-label" id="mapLabel">Recorrido</span><div class="map-empty" id="mapEmpty">Completá el origen y el destino</div></div><div class="metrics"><div><small>Distancia</small><strong id="km"></strong></div><div><small>Tiempo estimado</small><strong id="eta"></strong></div><div><small>Agenda libre desde</small><strong id="free"></strong></div></div><div id="routeCredit" class="credit" hidden>Direcciones por <a href="https://www.argentina.gob.ar/node/382958" target="_blank" rel="noopener">Georef</a> · Ruta por OSRM · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Corregir el mapa</a></div></section>
 <section class="panel"><h2>Resumen y seña</h2><div class="line"><span>Viajes</span><strong id="count"></strong></div><div class="line"><span>Espera en destino</span><strong id="waitPrice"></strong></div><div class="line total"><span>Total estimado</span><strong id="total"></strong></div><div class="line"><span id="depositLabel">Seña</span><strong id="deposit"></strong></div><div class="line"><span>Saldo</span><strong id="balance"></strong></div>
-<p class="note"><small>Tolerancia al pasar a buscarte: 5 min desde el aviso de llegada. Los pagos y avisos de esta demo son simulados.</small></p><button class="primary section" id="reserve">Reservar en demo</button><p role="status" class="status" id="checkoutStatus"></p></section>
+<p class="note"><small>Tolerancia al pasar a buscarte: 5 min desde el aviso de llegada. Los pagos y avisos de esta demo son simulados.</small></p><button class="primary section" id="reserve">Reservar en demo</button><p role="status" class="status" id="checkoutStatus"></p>
+<details class="section" id="seriesReview" hidden><summary>Ver todas las fechas elegidas</summary><ul id="seriesDates"></ul></details></section>
 </aside></section>
 <section id="trips" aria-labelledby="tab-trips" class="grid" hidden><section class="panel"><h2>Mis reservas</h2>
 <label class="section">Mostrar<select id="tripFilter"><option value="upcoming">Próximos y en curso</option><option value="history">Historial</option><option value="all">Todos</option></select></label>
@@ -67,7 +80,7 @@
 <div id="customerList"></div></section><aside class="panel"><h2>Mis avisos</h2><div id="notifications" aria-live="polite"></div></aside></section>
 <section id="driver" aria-labelledby="tab-driver" class="grid" hidden><section class="panel"><h2>Agenda y reservas</h2><div id="driverDate"></div><div class="timeline" id="timeline"></div><div id="agendaBlocks"></div><div class="section" id="driverList"></div><p id="driverStatus" role="status" class="status"></p></section>
 <aside class="panel"><h2>Configuración de seña</h2><label>Anticipo requerido<select id="setting"><option value="25">25%</option><option value="50">50%</option><option value="100">100% por adelantado</option></select></label><label class="section">Alias de transferencia de ejemplo<input id="alias" maxlength="60" placeholder="dialisto.demo"></label><button class="primary section" id="settingsSave">Guardar configuración</button><p class="status" id="settingsStatus" role="status"></p></aside></section>
-<footer>by Maximus Digital · Demo V08<br>Versión creada el <time datetime="2026-12-01T14:27-03:00">01/12/2026 · 14:27</time> (Argentina, UTC−3)</footer>
+<footer>by Maximus Digital · Demo V09<br>Versión creada el <time datetime="2026-12-01T21:12-03:00">01/12/2026 · 21:12</time> (Argentina, UTC−3)</footer>
 </main>
 <dialog id="checkout"><h2>Simular reserva</h2><p class="muted" id="checkoutIntro"></p>
 <ul id="checkoutDates"></ul>
@@ -99,7 +112,9 @@ const dayFmt = new Intl.DateTimeFormat('es-AR',{weekday:'short',timeZone:'UTC'})
 const dateFmt = new Intl.DateTimeFormat('es-AR',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})
 const todayParts = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date())
 const today = Object.fromEntries(todayParts.map(({type,value}) => [type,value]))
-const dates = Array.from({length:7}, (_, n) => new Date(Date.UTC(Number(today.year),Number(today.month)-1,Number(today.day)+n+1)))
+const weekCount=4
+const daysPerWeek=7
+const dates = Array.from({length:weekCount*daysPerWeek}, (_, n) => new Date(Date.UTC(Number(today.year),Number(today.month)-1,Number(today.day)+n+1)))
 const agendaKey='dialisto-v01'
 const holdDuration=3*60*1000
 const reviewDuration=10*60*1000
@@ -112,7 +127,7 @@ try {saved=readAgenda()} catch {}
 try {
   if(sessionStorage.getItem('dialisto-demo-passenger')==='passenger-b')passenger='passenger-b'
 } catch {}
-const state = {day:0,time:600,round:false,repeat:{},period:0,passenger,view:'book',cancelId:null}
+const state = {day:0,week:0,time:600,round:false,repeat:{},period:0,passenger,view:'book',cancelId:null}
 function applyAgenda(data){
   Object.assign(state,{
     bookings:data.bookings || [],
@@ -402,11 +417,47 @@ function renderAlternatives(journey, visible){
   $('alternativeSlots').replaceChildren(...nearest.map(({day,time})=>
     makeButton(dateFmt.format(dates[day])+' · '+clock(time),'slot',()=>{
       state.day=day
+      state.week=Math.floor(day/daysPerWeek)
       state.time=time
       state.period=ranges.findIndex(([from,to])=>time>=from && time<to)
       render()
       $('slots').querySelector('[aria-pressed="true"]')?.focus()
     })))
+}
+function navigateWeek(delta){
+  state.week=Math.max(0,Math.min(weekCount-1,state.week+delta))
+  render()
+  const button=$(delta>0?'nextWeek':'prevWeek')
+  if(button.disabled)$(delta>0?'prevWeek':'nextWeek').focus()
+}
+$('prevWeek').onclick=()=>navigateWeek(-1)
+$('nextWeek').onclick=()=>navigateWeek(1)
+$('copyWeeks').onclick=()=>{
+  if(!available(state.day,state.time,trip()))return
+  for(let day=state.day+daysPerWeek;day<dates.length;day+=daysPerWeek){
+    if(!Object.hasOwn(state.repeat,day))state.repeat[day]=state.time
+  }
+  $('seriesReview').open=true
+  render()
+}
+function renderSeries(journey){
+  const selection=selected()
+  $('seriesReview').hidden=selection.length<2
+  $('seriesDates').replaceChildren()
+  let conflict=false
+  for(const [day,time] of selection){
+    const unavailable=journey.valid && !available(day,time,journey)
+    const entry=textNode('li',dateFmt.format(dates[day])+' · '+clock(time)+(unavailable?' · No disponible':''),$('seriesDates'))
+    if(day!==state.day){
+      entry.append(' ',makeButton('Quitar','secondary',()=>{
+        delete state.repeat[day]
+        render()
+        $('seriesReview').querySelector('summary')?.focus()
+      }))
+    }
+    conflict ||= unavailable
+  }
+  if(conflict && selection.length>1)$('seriesReview').open=true
 }
 function render(){
   const {j,count,total,deposit}=quote()
@@ -420,7 +471,14 @@ function render(){
   $('waitWrap').hidden=!state.round
   $('one').setAttribute('aria-pressed',!state.round)
   $('round').setAttribute('aria-pressed',state.round)
-  $('dates').replaceChildren(...dates.map((d,i)=>{
+  const weekStart=state.week*daysPerWeek
+  const weekDates=dates.slice(weekStart,weekStart+daysPerWeek)
+  $('weekRange').textContent=dateFmt.format(weekDates[0])+' – '+dateFmt.format(weekDates.at(-1))
+  $('prevWeek').disabled=state.week===0
+  $('nextWeek').disabled=state.week===weekCount-1
+  $('copyWeeks').disabled=state.day+daysPerWeek>=dates.length || !visible.includes(state.time) || !available(state.day,state.time,j)
+  $('dates').replaceChildren(...weekDates.map((d,index)=>{
+    const i=weekStart+index
     const el=makeButton('','day',()=>{state.day=i;delete state.repeat[i];render()})
     textNode('span',dayFmt.format(d),el);textNode('strong',d.getUTCDate(),el)
     el.setAttribute('aria-pressed',i===state.day);return el
@@ -431,7 +489,8 @@ function render(){
     el.setAttribute('aria-pressed',!el.disabled && t===state.time);return el
   }))
   renderAlternatives(j,visible)
-  $('recurring').replaceChildren(...dates.flatMap((d,i)=>{
+  $('recurring').replaceChildren(...weekDates.flatMap((d,index)=>{
+    const i=weekStart+index
     if(i===state.day)return []
     const el=document.createElement('label')
     const check=document.createElement('input');check.type='checkbox';check.checked=Object.hasOwn(state.repeat,i)
@@ -448,6 +507,7 @@ function render(){
     el.append(check);textNode('span',dateFmt.format(d),el);el.append(pick)
     return [el]
   }))
+  renderSeries(j)
   const e=estimate(j,state.time)
   const valid=visible.includes(state.time) && selected().every(([d,t])=>available(d,t,j))
   $('km').textContent=j.valid?j.km.toLocaleString('es-AR',{maximumFractionDigits:1})+' km':'—'
@@ -462,7 +522,7 @@ function render(){
   $('deposit').textContent=fmtMoney(deposit)
   $('balance').textContent=fmtMoney(total-deposit)
   $('reserve').disabled=!valid
-  $('checkoutStatus').textContent=valid?'':j.valid?'Revisá el horario de las fechas seleccionadas.':'Completá y calculá tu recorrido para reservar.'
+  $('checkoutStatus').textContent=valid?'':j.valid?'Revisá las fechas y cambiá o quitá los horarios sin disponibilidad.':'Completá y calculá tu recorrido para reservar.'
   drawMap(j)
 }
 function drawMap(j){
