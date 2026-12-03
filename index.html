@@ -80,12 +80,19 @@
 <div id="customerList"></div></section><aside class="panel"><h2>Mis avisos</h2><div id="notifications" aria-live="polite"></div></aside></section>
 <section id="driver" aria-labelledby="tab-driver" class="grid" hidden><section class="panel"><h2>Agenda y reservas</h2><div id="driverDate"></div><div class="timeline" id="timeline"></div><div id="agendaBlocks"></div><div class="section" id="driverList"></div><p id="driverStatus" role="status" class="status"></p></section>
 <aside class="panel"><h2>Configuración de seña</h2><label>Anticipo requerido<select id="setting"><option value="25">25%</option><option value="50">50%</option><option value="100">100% por adelantado</option></select></label><label class="section">Alias de transferencia de ejemplo<input id="alias" maxlength="60" placeholder="dialisto.demo"></label><button class="primary section" id="settingsSave">Guardar configuración</button><p class="status" id="settingsStatus" role="status"></p></aside></section>
-<footer>by Maximus Digital · Demo V09<br>Versión creada el <time datetime="2026-12-01T21:12-03:00">01/12/2026 · 21:12</time> (Argentina, UTC−3)</footer>
+<footer>by Maximus Digital · Demo V10<br>Versión creada el <time datetime="2026-12-03T13:54-03:00">03/12/2026 · 13:54</time> (Argentina, UTC−3)</footer>
 </main>
 <dialog id="checkout"><h2>Simular reserva</h2><p class="muted" id="checkoutIntro"></p>
 <ul id="checkoutDates"></ul>
 <p class="status"><strong id="holdTimer" role="timer"></strong></p>
 <p class="note" id="checkoutAmounts"></p><label class="section">Forma de seña<select id="pay"><option value="online">Pago en línea simulado</option><option value="transfer">Transferencia simulada</option></select></label><div id="transfer" class="note" hidden><p>Alias de ejemplo <strong id="transferAlias"></strong></p><label>Comprobante ficticio (opcional)<input type="file" id="proof" accept="image/*,application/pdf"></label><small>Usá solo un archivo ficticio. La demo registra si elegiste un archivo y no guarda ni sube su contenido. El chofer de prueba tiene hasta 10 minutos para revisar.</small></div><div class="actions section"><button class="secondary" id="closeCheckout">Volver</button><button class="secondary" id="confirmCheckout">Simular confirmación</button></div></dialog>
+<dialog id="reschedule"><h2>Cambiar fecha u hora</h2>
+<p id="rescheduleIntro" class="muted"></p>
+<label class="section">Nueva fecha<select id="rescheduleDate"></select></label>
+<label class="section">Nuevo horario<select id="rescheduleTime"></select></label>
+<p id="rescheduleStatus" role="status" class="status"></p>
+<p class="note">Se mantienen el recorrido y los importes de la reserva.</p>
+<div class="actions section"><button type="button" class="secondary" id="closeReschedule">Volver</button><button type="button" class="primary" id="saveReschedule">Confirmar cambio</button></div></dialog>
 <dialog id="passengerCancel"><h2>Cancelar mi reserva</h2>
 <p id="passengerCancelIntro" class="muted"></p>
 <p class="note">El horario volverá a estar disponible. Esta reserva y sus pagos son simulados.</p>
@@ -127,7 +134,7 @@ try {saved=readAgenda()} catch {}
 try {
   if(sessionStorage.getItem('dialisto-demo-passenger')==='passenger-b')passenger='passenger-b'
 } catch {}
-const state = {day:0,week:0,time:600,round:false,repeat:{},period:0,passenger,view:'book',cancelId:null}
+const state = {day:0,week:0,time:600,round:false,repeat:{},period:0,passenger,view:'book',driverCancellation:null}
 function applyAgenda(data){
   Object.assign(state,{
     bookings:data.bookings || [],
@@ -377,11 +384,11 @@ function bookingStatus(booking){
 function occupiesSlot(booking){
   return !['Cancelado','Seña rechazada','Revisión vencida'].includes(bookingStatus(booking))
 }
-function blocks(day,ignoreHold){
+function blocks(day,ignoreHold,ignoreBooking){
   const date=dateId(day)
   const active=state.holds.filter(hold=>hold.id!==ignoreHold && hold.expiresAt>Date.now())
   return [...fixed(day),
-    ...state.bookings.filter(b=>b.date===date && occupiesSlot(b)),
+    ...state.bookings.filter(b=>b.date===date && (!ignoreBooking || b.id!==ignoreBooking) && occupiesSlot(b)),
     ...active.flatMap(hold=>hold.blocks.filter(b=>b.date===date))
   ].sort((a,b)=>a.time-b.time)
 }
@@ -390,11 +397,14 @@ function transferTime(from,to){
   const a=placePoint(from), b=placePoint(to)
   return a && b ? Math.ceil(pointDistance(a,b)*2.6+4) : 15
 }
-function available(day,time,journey,ignoreHold){
+function occupiedDuration(journey,time){
+  return journey.occupied ?? estimate(journey,time).occupied
+}
+function available(day,time,journey,ignoreHold,ignoreBooking){
   if (!journey.valid || !periods.includes(time)) return false
-  const until = time + estimate(journey,time).occupied
+  const until = time + occupiedDuration(journey,time)
   if (until > end) return false
-  return blocks(day,ignoreHold).every(b => time >= b.end + transferTime(b.finish,journey.from) || until + transferTime(journey.finish,b.from) <= b.time)
+  return blocks(day,ignoreHold,ignoreBooking).every(b => time >= b.end + transferTime(b.finish,journey.from) || until + transferTime(journey.finish,b.from) <= b.time)
 }
 function selected(){return [[state.day,state.time], ...Object.entries(state.repeat).filter(([key])=>Number(key)!==state.day).map(([key,time])=>[Number(key),time])].sort((a,b)=>a[0]-b[0])}
 function quote(){ const j=trip(); const per=j.valid?Math.ceil((3500+j.km*690+j.wait*130)/100)*100:0; const count=selected().length; return {per,count,total:per*count,deposit:Math.ceil(per*count*state.deposit/100),j}; }
@@ -570,10 +580,11 @@ function canPassengerCancel(booking){
   return ['En revisión','Confirmado'].includes(bookingStatus(booking)) &&
     Date.parse(booking.date+'T'+clock(booking.time)+':00-03:00')>Date.now()
 }
-async function updateBooking(id,expected,next,message,owner){
+async function updateBooking(id,expected,next,message,owner,schedule){
   const outcome=await changeAgenda(()=>{
     const booking=state.bookings.find(item=>item.id===id)
     if(!booking || (owner && (passengerFor(booking)!==owner || !canPassengerCancel(booking))))return 'changed'
+    if(schedule && (booking.date!==schedule.date || booking.time!==schedule.time))return 'changed'
     const status=bookingStatus(booking)
     if(status==='Revisión vencida')return 'expired'
     if(!expected.includes(status))return 'changed'
@@ -600,9 +611,87 @@ function passengerTrips(){
     (filter==='all' || upcomingTrip(booking)===(filter!=='history')))
     .sort((a,b)=>direction*(a.date.localeCompare(b.date) || a.time-b.time))
 }
+function bookingLabel(date,time){
+  return dateFmt.format(new Date(date+'T00:00Z'))+' · '+clock(time)
+}
+function canReschedule(booking){
+  return booking.status==='Confirmado' && canPassengerCancel(booking)
+}
+function rescheduleJourney(booking){
+  const journey={valid:true,from:booking.from,finish:booking.finish,wait:booking.wait || 0}
+  if(Number.isFinite(booking.nominal))journey.nominal=booking.nominal
+  else journey.occupied=booking.end-booking.time
+  return journey
+}
+let rescheduleDraft
+function showRescheduleTimes(){
+  const {id,owner,date,time}=rescheduleDraft
+  const booking=state.bookings.find(item=>item.id===id)
+  const day=Number($('rescheduleDate').value)
+  const valid=booking && passengerFor(booking)===owner && canReschedule(booking) &&
+    booking.date===date && booking.time===time
+  const options=valid?periods.filter(slot=>
+    (dateId(day)!==date || slot!==time) && available(day,slot,rescheduleJourney(booking),undefined,id)
+  ):[]
+  $('rescheduleTime').replaceChildren(...options.map(slot=>option(slot,clock(slot))))
+  $('rescheduleTime').disabled=!options.length
+  $('saveReschedule').disabled=!options.length
+  $('rescheduleStatus').textContent=valid?(options.length?'':'No hay horarios disponibles en esa fecha. Elegí otro día.'):'La reserva cambió en otra pestaña. Volvé a abrirla.'
+}
+function requestReschedule(booking){
+  rescheduleDraft={id:booking.id,date:booking.date,time:booking.time,owner:state.passenger}
+  $('rescheduleIntro').textContent='Turno actual · '+bookingLabel(booking.date,booking.time)
+  const dateSelect=$('rescheduleDate')
+  dateSelect.replaceChildren(...dates.map((date,day)=>option(day,dateFmt.format(date))))
+  dateSelect.value=String(Math.max(0,dates.findIndex((_,day)=>dateId(day)===booking.date)))
+  dateSelect.disabled=false
+  showRescheduleTimes()
+  $('reschedule').showModal()
+}
+$('rescheduleDate').onchange=showRescheduleTimes
+$('closeReschedule').onclick=()=>$('reschedule').close()
+$('reschedule').addEventListener('cancel',event=>{
+  if($('rescheduleDate').disabled)event.preventDefault()
+})
+$('saveReschedule').onclick=async()=>{
+  const button=$('saveReschedule')
+  if(button.disabled || !rescheduleDraft)return
+  const {id,date,time,owner}=rescheduleDraft
+  const dateSelect=$('rescheduleDate')
+  const timeSelect=$('rescheduleTime')
+  const day=Number(dateSelect.value)
+  const slot=Number(timeSelect.value)
+  if(!dates[day] || !periods.includes(slot))return
+  dateSelect.disabled=timeSelect.disabled=button.disabled=$('closeReschedule').disabled=true
+  const outcome=await changeAgenda(()=>{
+    const booking=state.bookings.find(item=>item.id===id)
+    if(!booking || passengerFor(booking)!==owner || !canReschedule(booking) ||
+        booking.date!==date || booking.time!==time)return 'changed'
+    if(booking.date===dateId(day) && booking.time===slot)return 'unchanged'
+    const journey=rescheduleJourney(booking)
+    if(!available(day,slot,journey,undefined,id))return 'conflict'
+    booking.date=dateId(day)
+    booking.time=slot
+    booking.end=slot+occupiedDuration(journey,slot)
+    const message=bookingLabel(date,time)+' → '+bookingLabel(booking.date,booking.time)
+    booking.events=[...(booking.events||[]),{status:'Reprogramado',at:Date.now(),detail:message}]
+    emit(booking,'Cambiaste la fecha u hora del viaje. '+message)
+  })
+  dateSelect.disabled=$('closeReschedule').disabled=false
+  renderBookings()
+  if(outcome==='saved'){
+    rescheduleDraft=null
+    $('reschedule').close()
+    $('customerStatus').textContent='Cambio confirmado. El horario anterior quedó disponible.'
+    return
+  }
+  showRescheduleTimes()
+  const messages={conflict:'Ese horario se ocupó. Elegí otro: tu reserva conserva su turno.',changed:'La reserva cambió en otra pestaña. Volvé a abrirla.',unchanged:'Elegí otro horario para reprogramar.'}
+  $('rescheduleStatus').textContent=messages[outcome] || saveError
+}
 let passengerCancellation
 function requestPassengerCancellation(booking){
-  passengerCancellation={id:booking.id,owner:state.passenger}
+  passengerCancellation={id:booking.id,owner:state.passenger,date:booking.date,time:booking.time}
   $('passengerCancelIntro').textContent=dateFmt.format(new Date(booking.date+'T00:00Z'))+' · '+clock(booking.time)+' · '+placeLabel(booking.from)+' → '+placeLabel(booking.to)
   $('passengerCancel').showModal()
 }
@@ -610,10 +699,11 @@ $('tripFilter').onchange=renderBookings
 $('keepTrip').onclick=()=>$('passengerCancel').close()
 $('cancelMyTrip').onclick=async()=>{
   if(!passengerCancellation)return
-  const {id,owner}=passengerCancellation
+  const schedule=passengerCancellation
+  const {id,owner}=schedule
   passengerCancellation=null
   $('passengerCancel').close()
-  await updateBooking(id,['En revisión','Confirmado'],'Cancelado','Cancelaste tu reserva. El horario volvió a estar disponible.',owner)
+  await updateBooking(id,['En revisión','Confirmado'],'Cancelado','Cancelaste tu reserva. El horario volvió a estar disponible.',owner,schedule)
 }
 function renderBookings(){
   const daySelect=document.createElement('select');daySelect.setAttribute('aria-label','Fecha de la agenda')
@@ -648,10 +738,14 @@ function renderBookings(){
         const history=textNode('details','',row,'section')
         textNode('summary','Movimientos de la reserva',history)
         const events=textNode('ul','',history)
-        for(const entry of b.events)textNode('li',reviewFormat.format(entry.at)+' · '+entry.status,events)
+        for(const entry of b.events)textNode('li',reviewFormat.format(entry.at)+' · '+entry.status+(entry.detail?' · '+entry.detail:''),events)
       }
       if(!driver){
-        if(canPassengerCancel(b))row.append(makeButton('Cancelar mi reserva','secondary danger',()=>requestPassengerCancellation(b)))
+        if(canPassengerCancel(b)){
+          const actions=textNode('div','',row,'actions')
+          if(canReschedule(b))actions.append(makeButton('Cambiar fecha u hora','secondary',()=>requestReschedule(b)))
+          actions.append(makeButton('Cancelar mi reserva','secondary danger',()=>requestPassengerCancellation(b)))
+        }
         continue
       }
       textNode('p',passengerFor(b)==='passenger-b'?'Pasajero B':'Pasajero A',row,'muted')
@@ -659,16 +753,16 @@ function renderBookings(){
       const actions=textNode('div','',row,'actions')
       if(status==='En revisión'){
         actions.append(
-          makeButton('Aprobar seña simulada','secondary',()=>updateBooking(b.id,['En revisión'],'Confirmado','Tu seña simulada fue aprobada. Viaje confirmado.')),
-          makeButton('Rechazar seña simulada','secondary danger',()=>updateBooking(b.id,['En revisión'],'Seña rechazada','La seña simulada fue rechazada y el turno se liberó. Podés volver a reservar.'))
+          makeButton('Aprobar seña simulada','secondary',()=>updateBooking(b.id,['En revisión'],'Confirmado','Tu seña simulada fue aprobada. Viaje confirmado.',undefined,b)),
+          makeButton('Rechazar seña simulada','secondary danger',()=>updateBooking(b.id,['En revisión'],'Seña rechazada','La seña simulada fue rechazada y el turno se liberó. Podés volver a reservar.',undefined,b))
         )
       }
-      if(b.status==='Confirmado')actions.append(makeButton('Estoy afuera','secondary',()=>updateBooking(b.id,['Confirmado'],'Chofer en origen','Estoy en el punto de retiro. Tenés 5 minutos de tolerancia desde este aviso.')))
-      if(status==='Chofer en origen')actions.append(makeButton('Iniciar viaje','secondary',()=>updateBooking(b.id,['Chofer en origen'],'En viaje','El chofer inició el viaje.')))
+      if(b.status==='Confirmado')actions.append(makeButton('Estoy afuera','secondary',()=>updateBooking(b.id,['Confirmado'],'Chofer en origen','Estoy en el punto de retiro. Tenés 5 minutos de tolerancia desde este aviso.',undefined,b)))
+      if(status==='Chofer en origen')actions.append(makeButton('Iniciar viaje','secondary',()=>updateBooking(b.id,['Chofer en origen'],'En viaje','El chofer inició el viaje.',undefined,b)))
       if(status==='En viaje'){
-        actions.append(makeButton('Finalizar viaje','secondary',()=>updateBooking(b.id,['En viaje'],'Completado','El chofer marcó el viaje como completado.')))
+        actions.append(makeButton('Finalizar viaje','secondary',()=>updateBooking(b.id,['En viaje'],'Completado','El chofer marcó el viaje como completado.',undefined,b)))
       }else{
-        actions.append(makeButton('Cancelar','secondary danger',()=>{state.cancelId=b.id;$('reason').selectedIndex=0;$('message').value=$('reason').value;$('cancel').showModal()}))
+        actions.append(makeButton('Cancelar','secondary danger',()=>{state.driverCancellation=b;$('reason').selectedIndex=0;$('message').value=$('reason').value;$('cancel').showModal()}))
       }
     }
   }
@@ -831,7 +925,7 @@ $('confirmCheckout').onclick=async()=>{
     for(const [index,[day,time]] of selection.entries()){
       const b={
         id:crypto.randomUUID(),passenger,date:dateId(day),time,end:time+estimate(j,time).occupied,
-        from:j.from,to:j.to,finish:j.finish,wait:j.wait,round,price:per,
+        from:j.from,to:j.to,finish:j.finish,wait:j.wait,nominal:j.nominal,round,price:per,
         deposit:depositThrough(index+1)-depositThrough(index),
         status:transfer?'En revisión':'Confirmado',
         events:[{status:transfer?'En revisión':'Confirmado',at:submittedAt}]
@@ -865,7 +959,8 @@ $('closeCancel').onclick=()=>$('cancel').close()
 $('confirmCancel').onclick=()=>{
   const message=($('message').value.trim() || $('reason').value)+' Tu viaje fue cancelado en la demo.'
   $('cancel').close()
-  return updateBooking(state.cancelId,['En revisión','Confirmado','Chofer en origen'],'Cancelado',message)
+  const booking=state.driverCancellation
+  if(booking)return updateBooking(booking.id,['En revisión','Confirmado','Chofer en origen'],'Cancelado',message,undefined,booking)
 }
 $('settingsSave').onclick=async()=>{
   const deposit=Number($('setting').value)
