@@ -15,6 +15,8 @@
 .week-control{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:10px 0;text-align:center}
 .week-control button{padding:8px}.week-control button:disabled{opacity:.45;cursor:default}
 #seriesDates{padding-left:20px;margin:8px 0 0}#seriesDates li{margin-block:4px}
+.driver-block-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.timeline .unavailable{background:#a55a32}
 </style>
 <header><div class="wrap"><nav aria-label="Vistas de la agenda">
 <div class="brand"><span class="mark" aria-hidden="true"></span>DíaListo</div>
@@ -78,9 +80,20 @@
 <label class="section">Mostrar<select id="tripFilter"><option value="upcoming">Próximos y en curso</option><option value="history">Historial</option><option value="all">Todos</option></select></label>
 <p id="customerStatus" role="status" class="status"></p>
 <div id="customerList"></div></section><aside class="panel"><h2>Mis avisos</h2><div id="notifications" aria-live="polite"></div></aside></section>
-<section id="driver" aria-labelledby="tab-driver" class="grid" hidden><section class="panel"><h2>Agenda y reservas</h2><div id="driverDate"></div><div class="timeline" id="timeline"></div><div id="agendaBlocks"></div><div class="section" id="driverList"></div><p id="driverStatus" role="status" class="status"></p></section>
+<section id="driver" aria-labelledby="tab-driver" class="grid" hidden><section class="panel"><h2>Agenda y reservas</h2><div id="driverDate"></div><div class="timeline" id="timeline"></div><div id="agendaBlocks"></div>
+<details class="section"><summary>Bloquear un horario</summary>
+<form id="driverBlockForm" class="section">
+<p class="muted" id="driverBlockDate"></p>
+<div class="split section">
+<label>Desde<select id="blockStart"></select></label>
+<label>Hasta<select id="blockEnd"></select></label>
+</div>
+<button type="submit" id="addDriverBlock" class="secondary section">Bloquear horario</button>
+<p class="muted"><small>Las reservas y retenciones vigentes conservan su lugar.</small></p>
+</form>
+</details><div class="section" id="driverList"></div><p id="driverStatus" role="status" class="status"></p></section>
 <aside class="panel"><h2>Configuración de seña</h2><label>Anticipo requerido<select id="setting"><option value="25">25%</option><option value="50">50%</option><option value="100">100% por adelantado</option></select></label><label class="section">Alias de transferencia de ejemplo<input id="alias" maxlength="60" placeholder="dialisto.demo"></label><button class="primary section" id="settingsSave">Guardar configuración</button><p class="status" id="settingsStatus" role="status"></p></aside></section>
-<footer>by Maximus Digital · Demo V10<br>Versión creada el <time datetime="2026-12-03T13:54-03:00">03/12/2026 · 13:54</time> (Argentina, UTC−3)</footer>
+<footer>by Maximus Digital · Demo V11<br>Versión creada el <time datetime="2026-12-03T20:17-03:00">03/12/2026 · 20:17</time> (Argentina, UTC−3)</footer>
 </main>
 <dialog id="checkout"><h2>Simular reserva</h2><p class="muted" id="checkoutIntro"></p>
 <ul id="checkoutDates"></ul>
@@ -139,6 +152,7 @@ function applyAgenda(data){
   Object.assign(state,{
     bookings:data.bookings || [],
     alerts:data.alerts || [],
+    driverBlocks:data.driverBlocks || [],
     holds:(data.holds || []).filter(hold=>hold.expiresAt>Date.now()),
     deposit:data.deposit || 50,
     alias:data.alias || '',
@@ -152,8 +166,8 @@ function changeAgenda(update){
     applyAgenda(readAgenda())
     const status=update()
     if(status)return status
-    const {bookings,alerts,holds,deposit,alias,placesByPassenger}=state
-    localStorage.setItem(agendaKey,JSON.stringify({bookings,alerts,holds,deposit,alias,placesByPassenger}))
+    const {bookings,alerts,holds,driverBlocks,deposit,alias,placesByPassenger}=state
+    localStorage.setItem(agendaKey,JSON.stringify({bookings,alerts,holds,driverBlocks,deposit,alias,placesByPassenger}))
     return 'saved'
   }).catch(()=>{
     try {applyAgenda(readAgenda())} catch {}
@@ -388,6 +402,7 @@ function blocks(day,ignoreHold,ignoreBooking){
   const date=dateId(day)
   const active=state.holds.filter(hold=>hold.id!==ignoreHold && hold.expiresAt>Date.now())
   return [...fixed(day),
+    ...state.driverBlocks.filter(block=>block.date===date),
     ...state.bookings.filter(b=>b.date===date && (!ignoreBooking || b.id!==ignoreBooking) && occupiesSlot(b)),
     ...active.flatMap(hold=>hold.blocks.filter(b=>b.date===date))
   ].sort((a,b)=>a.time-b.time)
@@ -404,7 +419,11 @@ function available(day,time,journey,ignoreHold,ignoreBooking){
   if (!journey.valid || !periods.includes(time)) return false
   const until = time + occupiedDuration(journey,time)
   if (until > end) return false
-  return blocks(day,ignoreHold,ignoreBooking).every(b => time >= b.end + transferTime(b.finish,journey.from) || until + transferTime(journey.finish,b.from) <= b.time)
+  return blocks(day,ignoreHold,ignoreBooking).every(block=>{
+    if(block.unavailable)return time>=block.end || until<=block.time
+    return time>=block.end+transferTime(block.finish,journey.from) ||
+      until+transferTime(journey.finish,block.from)<=block.time
+  })
 }
 function selected(){return [[state.day,state.time], ...Object.entries(state.repeat).filter(([key])=>Number(key)!==state.day).map(([key,time])=>[Number(key),time])].sort((a,b)=>a[0]-b[0])}
 function quote(){ const j=trip(); const per=j.valid?Math.ceil((3500+j.km*690+j.wait*130)/100)*100:0; const count=selected().length; return {per,count,total:per*count,deposit:Math.ceil(per*count*state.deposit/100),j}; }
@@ -705,17 +724,65 @@ $('cancelMyTrip').onclick=async()=>{
   $('passengerCancel').close()
   await updateBooking(id,['En revisión','Confirmado'],'Cancelado','Cancelaste tu reserva. El horario volvió a estar disponible.',owner,schedule)
 }
+const blockEdges=[...periods, ...Array.from({length:(end-periods.at(-1))/15},(_,i)=>periods.at(-1)+(i+1)*15)]
+$('blockStart').replaceChildren(...blockEdges.slice(0,-1).map(time=>option(time,clock(time))))
+$('blockStart').value='720'
+function updateBlockEnds(){
+  const previous=Number($('blockEnd').value)
+  const options=blockEdges.filter(time=>time>Number($('blockStart').value))
+  $('blockEnd').replaceChildren(...options.map(time=>option(time,clock(time))))
+  if(options.includes(previous))$('blockEnd').value=String(previous)
+}
+$('blockStart').onchange=updateBlockEnds
+updateBlockEnds()
+$('blockEnd').value='780'
+$('driverBlockForm').onsubmit=async event=>{
+  event.preventDefault()
+  const button=$('addDriverBlock')
+  if(button.disabled)return
+  const day=state.day
+  const time=Number($('blockStart').value)
+  const until=Number($('blockEnd').value)
+  if(!blockEdges.includes(time) || !blockEdges.includes(until) || time>=until)return
+  button.disabled=true
+  const outcome=await changeAgenda(()=>{
+    if(blocks(day).some(block=>time<block.end && until>block.time))return 'conflict'
+    state.driverBlocks.push({id:crypto.randomUUID(),date:dateId(day),time,end:until,label:'No disponible',unavailable:true})
+  })
+  button.disabled=false
+  renderBookings()
+  const messages={saved:'Horario bloqueado.',conflict:'Ese tramo se cruza con una reserva, retención o bloqueo. Elegí otro horario.'}
+  $('driverStatus').textContent=messages[outcome] || saveError
+}
+async function removeDriverBlock(id){
+  const outcome=await changeAgenda(()=>{
+    const index=state.driverBlocks.findIndex(block=>block.id===id)
+    if(index===-1)return 'missing'
+    state.driverBlocks.splice(index,1)
+  })
+  renderBookings()
+  const messages={saved:'Bloqueo quitado. La disponibilidad se actualizó.',missing:'El bloqueo ya se quitó en otra pestaña.'}
+  $('driverStatus').textContent=messages[outcome] || saveError
+}
 function renderBookings(){
   const daySelect=document.createElement('select');daySelect.setAttribute('aria-label','Fecha de la agenda')
   dates.forEach((d,i)=>daySelect.add(option(i,dateFmt.format(d))))
   daySelect.value=state.day;daySelect.onchange=()=>{state.day=Number(daySelect.value);renderBookings()}
   $('driverDate').replaceChildren(daySelect)
+  $('driverBlockDate').textContent='Fecha del bloqueo · '+dateFmt.format(dates[state.day])
   $('timeline').replaceChildren();$('agendaBlocks').replaceChildren()
   const asPercent=n=>100*(n-start)/(end-start)
   for(const b of blocks(state.day)){
     const block=textNode('span','',$('timeline'));block.style.left=asPercent(b.time)+'%';block.style.width=(asPercent(b.end)-asPercent(b.time))+'%'
-    if(b.id)block.className='selected'
-    textNode('div',clock(b.time)+'–'+clock(b.end)+' · '+(b.label || placeLabel(b.from)+' → '+placeLabel(b.to)),$('agendaBlocks'),'block')
+    if(b.unavailable)block.className='unavailable'
+    else if(b.id)block.className='selected'
+    const label=clock(b.time)+'–'+clock(b.end)+' · '+(b.label || placeLabel(b.from)+' → '+placeLabel(b.to))
+    const row=textNode('div',label,$('agendaBlocks'),'block driver-block-row')
+    if(b.unavailable){
+      const remove=makeButton('Quitar bloqueo','secondary',()=>removeDriverBlock(b.id))
+      remove.setAttribute('aria-label','Quitar bloqueo de '+clock(b.time)+' a '+clock(b.end))
+      row.append(remove)
+    }
   }
   for(const [id,list,driver] of [['customerList',passengerTrips(),false],['driverList',state.bookings.filter(b=>b.date===dateId(state.day)),true]]){
     const target=$(id);target.replaceChildren()
