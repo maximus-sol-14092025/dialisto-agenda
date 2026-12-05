@@ -72,7 +72,12 @@
 </div>
 <aside>
 <section class="panel schematic"><div class="map"><canvas id="map" aria-label="Esquema de recorrido"></canvas><span class="map-label" id="mapLabel">Recorrido</span><div class="map-empty" id="mapEmpty">Completá el origen y el destino</div></div><div class="metrics"><div><small>Distancia</small><strong id="km"></strong></div><div><small>Tiempo estimado</small><strong id="eta"></strong></div><div><small>Agenda libre desde</small><strong id="free"></strong></div></div><div id="routeCredit" class="credit" hidden>Direcciones por <a href="https://www.argentina.gob.ar/node/382958" target="_blank" rel="noopener">Georef</a> · Ruta por OSRM · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Corregir el mapa</a></div></section>
-<section class="panel"><h2>Resumen y seña</h2><div class="line"><span>Viajes</span><strong id="count"></strong></div><div class="line"><span>Espera en destino</span><strong id="waitPrice"></strong></div><div class="line total"><span>Total estimado</span><strong id="total"></strong></div><div class="line"><span id="depositLabel">Seña</span><strong id="deposit"></strong></div><div class="line"><span>Saldo</span><strong id="balance"></strong></div>
+<section class="panel"><h2>Resumen y seña</h2><div class="line"><span>Viajes</span><strong id="count"></strong></div><details class="section" id="fareDetails" hidden><summary>Cómo se calcula el precio</summary>
+<div class="line"><span>Tarifa base</span><strong id="basePrice"></strong></div>
+<div class="line"><span id="distanceFareLabel">Distancia</span><strong id="distanceFare"></strong></div>
+<div class="line"><span id="waitFareLabel">Espera en destino</span><strong id="waitPrice"></strong></div>
+<div class="line"><span>Redondeo</span><strong id="fareRounding"></strong></div>
+</details><div class="line total"><span>Total estimado</span><strong id="total"></strong></div><div class="line"><span id="depositLabel">Seña</span><strong id="deposit"></strong></div><div class="line"><span>Saldo</span><strong id="balance"></strong></div>
 <p class="note"><small>Tolerancia al pasar a buscarte: 5 min desde el aviso de llegada. Los pagos y avisos de esta demo son simulados.</small></p><button class="primary section" id="reserve">Reservar en demo</button><p role="status" class="status" id="checkoutStatus"></p>
 <details class="section" id="seriesReview" hidden><summary>Ver todas las fechas elegidas</summary><ul id="seriesDates"></ul></details></section>
 </aside></section>
@@ -107,8 +112,17 @@
 <p id="weeklyHoursStatus" role="status" class="status"></p>
 </form>
 </section>
+<section class="panel"><h2>Tarifas de prueba</h2>
+<form id="pricingForm">
+<label>Tarifa base por viaje (ARS)<input type="number" id="baseFare" min="0" max="10000000" step="1" inputmode="numeric" required></label>
+<label class="section">Precio por kilómetro (ARS)<input type="number" id="kmFare" min="0" max="10000000" step="1" inputmode="numeric" required></label>
+<label class="section">Precio por minuto de espera (ARS)<input type="number" id="minuteFare" min="0" max="10000000" step="1" inputmode="numeric" required></label>
+<button type="submit" class="secondary section" id="savePricing">Guardar tarifas</button>
+<p id="pricingStatus" role="status" class="status"></p>
+</form>
+</section>
 <section class="panel"><h2>Configuración de seña</h2><label>Anticipo requerido<select id="setting"><option value="25">25%</option><option value="50">50%</option><option value="100">100% por adelantado</option></select></label><label class="section">Alias de transferencia de ejemplo<input id="alias" maxlength="60" placeholder="dialisto.demo"></label><button class="primary section" id="settingsSave">Guardar configuración</button><p class="status" id="settingsStatus" role="status"></p></section></aside></section>
-<footer>by Maximus Digital · Demo V12<br>Versión creada el <time datetime="2026-12-05T16:14-03:00">05/12/2026 · 16:14</time> (Argentina, UTC−3)</footer>
+<footer>by Maximus Digital · Demo V13<br>Versión creada el <time datetime="2026-12-05T16:25-03:00">05/12/2026 · 16:25</time> (Argentina, UTC−3)</footer>
 </main>
 <dialog id="checkout"><h2>Simular reserva</h2><p class="muted" id="checkoutIntro"></p>
 <ul id="checkoutDates"></ul>
@@ -151,6 +165,8 @@ const weekCount=4
 const daysPerWeek=7
 const dates = Array.from({length:weekCount*daysPerWeek}, (_, n) => new Date(Date.UTC(Number(today.year),Number(today.month)-1,Number(today.day)+n+1)))
 const agendaKey='dialisto-v01'
+const defaultPricing={base:3500,km:690,minute:130}
+const pricingFields={base:'baseFare',km:'kmFare',minute:'minuteFare'}
 const holdDuration=3*60*1000
 const reviewDuration=10*60*1000
 function readAgenda(){
@@ -169,6 +185,7 @@ function applyAgenda(data){
     alerts:data.alerts || [],
     driverBlocks:data.driverBlocks || [],
     weeklyHours:data.weeklyHours || {},
+    pricing:data.pricing || defaultPricing,
     holds:(data.holds || []).filter(hold=>hold.expiresAt>Date.now()),
     deposit:data.deposit || 50,
     alias:data.alias || '',
@@ -182,8 +199,8 @@ function changeAgenda(update){
     applyAgenda(readAgenda())
     const status=update()
     if(status)return status
-    const {bookings,alerts,holds,driverBlocks,weeklyHours,deposit,alias,placesByPassenger}=state
-    localStorage.setItem(agendaKey,JSON.stringify({bookings,alerts,holds,driverBlocks,weeklyHours,deposit,alias,placesByPassenger}))
+    const {bookings,alerts,holds,driverBlocks,weeklyHours,pricing,deposit,alias,placesByPassenger}=state
+    localStorage.setItem(agendaKey,JSON.stringify({bookings,alerts,holds,driverBlocks,weeklyHours,pricing,deposit,alias,placesByPassenger}))
     return 'saved'
   }).catch(()=>{
     try {applyAgenda(readAgenda())} catch {}
@@ -446,7 +463,18 @@ function available(day,time,journey,ignoreHold,ignoreBooking){
   })
 }
 function selected(){return [[state.day,state.time], ...Object.entries(state.repeat).filter(([key])=>Number(key)!==state.day).map(([key,time])=>[Number(key),time])].sort((a,b)=>a[0]-b[0])}
-function quote(){ const j=trip(); const per=j.valid?Math.ceil((3500+j.km*690+j.wait*130)/100)*100:0; const count=selected().length; return {per,count,total:per*count,deposit:Math.ceil(per*count*state.deposit/100),j}; }
+function quote(){
+  const j=trip()
+  const pricing=state.pricing
+  const count=selected().length
+  const base=j.valid?pricing.base:0
+  const distance=j.valid?j.km*pricing.km:0
+  const waiting=j.valid?j.wait*pricing.minute:0
+  const per=Math.ceil((base+distance+waiting)/100)*100
+  const total=per*count
+  return {per,count,total,deposit:Math.ceil(total*state.deposit/100),j,pricing,base,waiting,
+    distance:Math.round(distance),rounding:per-base-Math.round(distance)-waiting}
+}
 function makeButton(label,cls,fn){const el=document.createElement('button');el.textContent=label;el.className=cls;el.onclick=fn;return el}
 function textNode(tag,label,parent,cls){const el=document.createElement(tag);el.textContent=label;if(cls)el.className=cls;parent.append(el);return el}
 function renderAlternatives(journey, visible){
@@ -509,7 +537,7 @@ function renderSeries(journey){
   if(conflict && selection.length>1)$('seriesReview').open=true
 }
 function render(){
-  const {j,count,total,deposit}=quote()
+  const {j,count,total,deposit,pricing,base,distance,waiting,rounding}=quote()
   const [fromTime,toTime]=ranges[state.period]
   const visible=periods.filter(t=>t>=fromTime && t<toTime)
   if(!visible.includes(state.time) || !available(state.day,state.time,j)){
@@ -568,7 +596,13 @@ function render(){
   $('slotHint').textContent=hours
     ?'Atención de '+clock(hours[0])+' a '+clock(hours[1])+'. '+(j.valid?'Los horarios tachados no están disponibles.':'Calculá un recorrido para ver qué horarios tienen espacio.')
     :'Sin atención en la fecha elegida. Podés consultar otro día.'
-  $('waitPrice').textContent=fmtMoney(j.wait*130*count)
+  $('fareDetails').hidden=!j.valid
+  $('basePrice').textContent=fmtMoney(base*count)
+  $('distanceFareLabel').textContent='Distancia · '+fmtMoney(pricing.km)+' por km'
+  $('distanceFare').textContent=fmtMoney(distance*count)
+  $('waitFareLabel').textContent='Espera · '+fmtMoney(pricing.minute)+' por minuto'
+  $('waitPrice').textContent=fmtMoney(waiting*count)
+  $('fareRounding').textContent=fmtMoney(rounding*count)
   $('total').textContent=fmtMoney(total)
   $('depositLabel').textContent='Seña · '+state.deposit+'%'
   $('deposit').textContent=fmtMoney(deposit)
@@ -613,6 +647,7 @@ function tab(active){
   const titles={book:['Reservá tu viaje.','Elegí el trayecto y encontrá un horario que contemple todo tu viaje.'],trips:['Mis viajes.','Consultá reservas, confirmaciones y avisos de llegada.'],driver:['Agenda del chofer.','Administrá los viajes, la seña y los avisos al pasajero.']}
   for(const id of Object.keys(titles)){ $(id).hidden=id!==active;$('tab-'+id).setAttribute('aria-pressed',id===active)}
   $('heading').textContent=titles[active][0];$('subtitle').textContent=titles[active][1]
+  if(active==='driver')loadPricing()
   if(active==='book')render();else renderBookings()
 }
 function emit(booking,msg){
@@ -999,7 +1034,7 @@ setInterval(()=>{
 },1000)
 $('reserve').onclick=async()=>{
   if(openingCheckout || $('confirmCheckout').disabled || $('checkout').open)return
-  const {j,per,total,deposit}=quote()
+  const {j,per,total,deposit,pricing}=quote()
   const selection=selected()
   if(!selection.every(([day,time])=>available(day,time,j)))return
   const draft={id:crypto.randomUUID(), j,selection,per,passenger:state.passenger,round:state.round}
@@ -1009,7 +1044,7 @@ $('reserve').onclick=async()=>{
     if(state.view!=='book' || state.passenger!==draft.passenger)return 'changed'
     if(!selection.every(([day,time])=>available(day,time,j)))return 'conflict'
     const latest=quote()
-    if(latest.deposit!==deposit)return 'price'
+    if(latest.deposit!==deposit || latest.total!==total || JSON.stringify(latest.pricing)!==JSON.stringify(pricing))return 'price'
     draft.depositPercent=state.deposit
     draft.alias=state.alias
     draft.expiresAt=Date.now()+holdDuration
@@ -1020,7 +1055,7 @@ $('reserve').onclick=async()=>{
   openingCheckout=false
   if(outcome!=='saved'){
     refreshAvailability()
-    const issues={conflict:holdConflict,price:'Cambió la seña. Revisá los importes antes de continuar.',changed:'Revisá la selección antes de reservar.'}
+    const issues={conflict:holdConflict,price:'Cambió la tarifa o la seña. Revisá los importes antes de continuar.',changed:'Revisá la selección antes de reservar.'}
     $('checkoutStatus').textContent=issues[outcome] || saveError
     return
   }
@@ -1112,6 +1147,29 @@ $('confirmCancel').onclick=()=>{
   $('cancel').close()
   const booking=state.driverCancellation
   if(booking)return updateBooking(booking.id,['En revisión','Confirmado','Chofer en origen'],'Cancelado',message,undefined,booking)
+}
+let pricingBaseline
+function loadPricing(){
+  pricingBaseline=JSON.stringify(state.pricing)
+  for(const [key,id] of Object.entries(pricingFields))$(id).value=String(state.pricing[key])
+}
+loadPricing()
+$('pricingForm').onsubmit=async event=>{
+  event.preventDefault()
+  const button=$('savePricing')
+  if(button.disabled)return
+  const proposed=Object.fromEntries(Object.entries(pricingFields).map(([key,id])=>[key,$(id).valueAsNumber]))
+  if(!Object.values(proposed).every(amount=>Number.isInteger(amount) && amount>=0 && amount<=10000000))return
+  const baseline=pricingBaseline
+  button.disabled=true
+  const outcome=await changeAgenda(()=>{
+    if(JSON.stringify(state.pricing)!==baseline)return 'changed'
+    state.pricing=proposed
+  })
+  button.disabled=false
+  if(outcome==='saved' || outcome==='changed')loadPricing()
+  const messages={saved:'Tarifas guardadas. Se aplican a las próximas cotizaciones.',changed:'Otra pestaña cambió las tarifas. Ya cargamos los valores actualizados.'}
+  $('pricingStatus').textContent=messages[outcome] || saveError
 }
 $('settingsSave').onclick=async()=>{
   const deposit=Number($('setting').value)
