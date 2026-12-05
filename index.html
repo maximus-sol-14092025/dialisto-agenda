@@ -80,7 +80,7 @@
 <label class="section">Mostrar<select id="tripFilter"><option value="upcoming">Próximos y en curso</option><option value="history">Historial</option><option value="all">Todos</option></select></label>
 <p id="customerStatus" role="status" class="status"></p>
 <div id="customerList"></div></section><aside class="panel"><h2>Mis avisos</h2><div id="notifications" aria-live="polite"></div></aside></section>
-<section id="driver" aria-labelledby="tab-driver" class="grid" hidden><section class="panel"><h2>Agenda y reservas</h2><div id="driverDate"></div><div class="timeline" id="timeline"></div><div id="agendaBlocks"></div>
+<section id="driver" aria-labelledby="tab-driver" class="grid" hidden><section class="panel"><h2>Agenda y reservas</h2><div id="driverDate"></div><p id="driverDayHours" class="muted"></p><div class="timeline" id="timeline"></div><div id="agendaBlocks"></div>
 <details class="section"><summary>Bloquear un horario</summary>
 <form id="driverBlockForm" class="section">
 <p class="muted" id="driverBlockDate"></p>
@@ -92,8 +92,23 @@
 <p class="muted"><small>Las reservas y retenciones vigentes conservan su lugar.</small></p>
 </form>
 </details><div class="section" id="driverList"></div><p id="driverStatus" role="status" class="status"></p></section>
-<aside class="panel"><h2>Configuración de seña</h2><label>Anticipo requerido<select id="setting"><option value="25">25%</option><option value="50">50%</option><option value="100">100% por adelantado</option></select></label><label class="section">Alias de transferencia de ejemplo<input id="alias" maxlength="60" placeholder="dialisto.demo"></label><button class="primary section" id="settingsSave">Guardar configuración</button><p class="status" id="settingsStatus" role="status"></p></aside></section>
-<footer>by Maximus Digital · Demo V11<br>Versión creada el <time datetime="2026-12-03T20:17-03:00">03/12/2026 · 20:17</time> (Argentina, UTC−3)</footer>
+<aside>
+<section class="panel"><h2>Horario semanal</h2>
+<form id="weeklyHoursForm">
+<label>Día de la semana<select id="weeklyDay">
+<option value="1">Lunes</option><option value="2">Martes</option><option value="3">Miércoles</option><option value="4">Jueves</option><option value="5">Viernes</option><option value="6">Sábado</option><option value="0">Domingo</option>
+</select></label>
+<label class="section">Atención<select id="weeklyMode"><option value="open">Abierto</option><option value="closed">Cerrado</option></select></label>
+<div id="weeklyRange" class="split section">
+<label>Desde<select id="weeklyStart"></select></label>
+<label>Hasta<select id="weeklyEnd"></select></label>
+</div>
+<button type="submit" id="saveWeeklyHours" class="secondary section">Guardar horario del día</button>
+<p id="weeklyHoursStatus" role="status" class="status"></p>
+</form>
+</section>
+<section class="panel"><h2>Configuración de seña</h2><label>Anticipo requerido<select id="setting"><option value="25">25%</option><option value="50">50%</option><option value="100">100% por adelantado</option></select></label><label class="section">Alias de transferencia de ejemplo<input id="alias" maxlength="60" placeholder="dialisto.demo"></label><button class="primary section" id="settingsSave">Guardar configuración</button><p class="status" id="settingsStatus" role="status"></p></section></aside></section>
+<footer>by Maximus Digital · Demo V12<br>Versión creada el <time datetime="2026-12-05T16:14-03:00">05/12/2026 · 16:14</time> (Argentina, UTC−3)</footer>
 </main>
 <dialog id="checkout"><h2>Simular reserva</h2><p class="muted" id="checkoutIntro"></p>
 <ul id="checkoutDates"></ul>
@@ -153,6 +168,7 @@ function applyAgenda(data){
     bookings:data.bookings || [],
     alerts:data.alerts || [],
     driverBlocks:data.driverBlocks || [],
+    weeklyHours:data.weeklyHours || {},
     holds:(data.holds || []).filter(hold=>hold.expiresAt>Date.now()),
     deposit:data.deposit || 50,
     alias:data.alias || '',
@@ -166,8 +182,8 @@ function changeAgenda(update){
     applyAgenda(readAgenda())
     const status=update()
     if(status)return status
-    const {bookings,alerts,holds,driverBlocks,deposit,alias,placesByPassenger}=state
-    localStorage.setItem(agendaKey,JSON.stringify({bookings,alerts,holds,driverBlocks,deposit,alias,placesByPassenger}))
+    const {bookings,alerts,holds,driverBlocks,weeklyHours,deposit,alias,placesByPassenger}=state
+    localStorage.setItem(agendaKey,JSON.stringify({bookings,alerts,holds,driverBlocks,weeklyHours,deposit,alias,placesByPassenger}))
     return 'saved'
   }).catch(()=>{
     try {applyAgenda(readAgenda())} catch {}
@@ -415,10 +431,14 @@ function transferTime(from,to){
 function occupiedDuration(journey,time){
   return journey.occupied ?? estimate(journey,time).occupied
 }
+function hoursFor(weekday){
+  return Object.hasOwn(state.weeklyHours,weekday)?state.weeklyHours[weekday]:[start,end]
+}
 function available(day,time,journey,ignoreHold,ignoreBooking){
   if (!journey.valid || !periods.includes(time)) return false
   const until = time + occupiedDuration(journey,time)
-  if (until > end) return false
+  const hours=hoursFor(dates[day].getUTCDay())
+  if(!hours || time<hours[0] || until>hours[1])return false
   return blocks(day,ignoreHold,ignoreBooking).every(block=>{
     if(block.unavailable)return time>=block.end || until<=block.time
     return time>=block.end+transferTime(block.finish,journey.from) ||
@@ -544,7 +564,10 @@ function render(){
   $('free').textContent=visible.includes(state.time) && available(state.day,state.time,j)?clock(state.time+e.occupied):'—'
   $('count').textContent=count===1?'1 fecha':count+' fechas'
   $('selectedDate').textContent=j.valid && visible.includes(state.time) && available(state.day,state.time,j)?'Retiro elegido · '+dateFmt.format(dates[state.day])+' · '+clock(state.time):''
-  $('slotHint').textContent=j.valid?'Los horarios tachados no tienen espacio para este recorrido.':'Calculá un recorrido para ver qué horarios tienen espacio.'
+  const hours=hoursFor(dates[state.day].getUTCDay())
+  $('slotHint').textContent=hours
+    ?'Atención de '+clock(hours[0])+' a '+clock(hours[1])+'. '+(j.valid?'Los horarios tachados no están disponibles.':'Calculá un recorrido para ver qué horarios tienen espacio.')
+    :'Sin atención en la fecha elegida. Podés consultar otro día.'
   $('waitPrice').textContent=fmtMoney(j.wait*130*count)
   $('total').textContent=fmtMoney(total)
   $('depositLabel').textContent='Seña · '+state.deposit+'%'
@@ -764,11 +787,72 @@ async function removeDriverBlock(id){
   const messages={saved:'Bloqueo quitado. La disponibilidad se actualizó.',missing:'El bloqueo ya se quitó en otra pestaña.'}
   $('driverStatus').textContent=messages[outcome] || saveError
 }
+$('weeklyStart').replaceChildren(...blockEdges.slice(0,-1).map(time=>option(time,clock(time))))
+function weeklyEnds(preferred){
+  const ends=blockEdges.filter(time=>time>Number($('weeklyStart').value))
+  $('weeklyEnd').replaceChildren(...ends.map(time=>option(time,clock(time))))
+  if(ends.includes(preferred))$('weeklyEnd').value=String(preferred)
+}
+function renderWeeklyMode(){
+  const closed=$('weeklyMode').value==='closed'
+  $('weeklyRange').hidden=closed
+  $('weeklyStart').disabled=$('weeklyEnd').disabled=closed
+}
+let weeklyBaseline
+function loadWeeklyDay(){
+  const hours=hoursFor(Number($('weeklyDay').value))
+  weeklyBaseline=JSON.stringify(hours)
+  $('weeklyMode').value=hours?'open':'closed'
+  $('weeklyStart').value=String(hours?.[0] ?? start)
+  weeklyEnds(hours?.[1] ?? end)
+  renderWeeklyMode()
+}
+$('weeklyDay').value='1'
+$('weeklyDay').onchange=()=>{
+  loadWeeklyDay()
+  $('weeklyHoursStatus').textContent=''
+}
+$('weeklyMode').onchange=renderWeeklyMode
+$('weeklyStart').onchange=()=>weeklyEnds(Number($('weeklyEnd').value))
+loadWeeklyDay()
+$('weeklyHoursForm').onsubmit=async event=>{
+  event.preventDefault()
+  const button=$('saveWeeklyHours')
+  if(button.disabled)return
+  const weekday=Number($('weeklyDay').value)
+  const bounds=[Number($('weeklyStart').value),Number($('weeklyEnd').value)]
+  const hours=$('weeklyMode').value==='closed'?null:bounds
+  if(!Number.isInteger(weekday) || weekday<0 || weekday>6 ||
+      (hours && (!hours.every(time=>blockEdges.includes(time)) || hours[0]>=hours[1])))return
+  const baseline=weeklyBaseline
+  button.disabled=$('weeklyDay').disabled=true
+  let conflict
+  const outcome=await changeAgenda(()=>{
+    if(JSON.stringify(hoursFor(weekday))!==baseline)return 'changed'
+    const commitments=[...state.bookings.filter(occupiesSlot),...state.holds.flatMap(hold=>hold.blocks)]
+    conflict=commitments.find(block=>block.date>=dateId(0) &&
+      new Date(block.date+'T00:00Z').getUTCDay()===weekday &&
+      (!hours || block.time<hours[0] || block.end>hours[1]))
+    if(conflict)return 'conflict'
+    state.weeklyHours[weekday]=hours
+  })
+  button.disabled=$('weeklyDay').disabled=false
+  if(outcome==='saved' || outcome==='changed')loadWeeklyDay()
+  renderBookings()
+  const messages={
+    saved:'Horario semanal guardado.',
+    changed:'Otra pestaña cambió este día. Ya cargamos el horario actualizado.',
+    conflict:conflict?'Hay una reserva o retención fuera de ese horario el '+bookingLabel(conflict.date,conflict.time)+'.':null
+  }
+  $('weeklyHoursStatus').textContent=messages[outcome] || saveError
+}
 function renderBookings(){
   const daySelect=document.createElement('select');daySelect.setAttribute('aria-label','Fecha de la agenda')
   dates.forEach((d,i)=>daySelect.add(option(i,dateFmt.format(d))))
   daySelect.value=state.day;daySelect.onchange=()=>{state.day=Number(daySelect.value);renderBookings()}
   $('driverDate').replaceChildren(daySelect)
+  const hours=hoursFor(dates[state.day].getUTCDay())
+  $('driverDayHours').textContent=hours?'Atención de '+clock(hours[0])+' a '+clock(hours[1]):'Sin atención este día.'
   $('driverBlockDate').textContent='Fecha del bloqueo · '+dateFmt.format(dates[state.day])
   $('timeline').replaceChildren();$('agendaBlocks').replaceChildren()
   const asPercent=n=>100*(n-start)/(end-start)
